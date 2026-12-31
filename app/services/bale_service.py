@@ -30,6 +30,59 @@ from app.services.otp_delivery import bale_send_message, DeliveryError
 
 _CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no look-alikes
 _START_RE = re.compile(r"^/start(?:@\S+)?\s+(\S+)\s*$")
+_START_ONLY_RE = re.compile(r"^/start(?:@\S+)?\s*$")
+_HELP_RE = re.compile(r"^/help(?:@\S+)?\s*$")
+
+# Bot profile texts (also used by scripts/bale_setup.py). Simple
+# Persian, no promise the app does not keep: the bot only delivers
+# the login code and binds a Bale chat to an existing app account.
+BOT_SHORT_DESCRIPTION = "کد ورود به برنامهٔ مدیریت ساختمان از این ربات گرفته می‌شود."
+BOT_DESCRIPTION = (
+    "ربات مدیریت ساختمان\n\n"
+    "کد ورود به برنامهٔ مدیریت ساختمان از همین ربات برایتان "
+    "فرستاده می‌شود.\n\n"
+    "برای استفاده، حساب شما باید در برنامه ثبت شده باشد و مدیر "
+    "ساختمان کد اتصال بدهد. کد اتصال را به این شکل برای ربات "
+    "بفرستید:\n/start کد\n\n"
+    "بعد از اتصال، هر بار در صفحهٔ ورود برنامه شماره‌تان را وارد "
+    "کنید، کد ورود همین‌جا می‌آید. کد را به هیچ‌کس ندهید.")
+BOT_COMMANDS = [
+    {"command": "start", "description": "شروع و راهنمای اتصال حساب"},
+    {"command": "help", "description": "راهنما"},
+]
+WELCOME_TEXT = (
+    "سلام! به ربات مدیریت ساختمان خوش آمدید. 🏢\n\n"
+    "کد ورود به برنامهٔ مدیریت ساختمان از همین ربات گرفته "
+    "می‌شود.\n\n"
+    "اگر حسابتان در برنامه ثبت شده است:\n"
+    "۱) از مدیر ساختمان «کد اتصال» بگیرید.\n"
+    "۲) کد را به این شکل همین‌جا بفرستید:\n/start کد\n"
+    "۳) بعد از اتصال، در صفحهٔ ورود برنامه شماره‌تان را وارد "
+    "کنید؛ کد ورود همین‌جا برایتان می‌آید.\n\n"
+    "اگر هنوز در برنامه حساب ندارید، اول از مدیر ساختمان "
+    "بخواهید حسابتان را ثبت کند.\n"
+    "کد ورود را به هیچ‌کس ندهید.")
+HELP_TEXT = (
+    "راهنمای ربات مدیریت ساختمان\n\n"
+    "• شروع و راهنمای اتصال: /start\n"
+    "• وصل کردن حساب: کد اتصالی را که مدیر ساختمان داده به این "
+    "شکل بفرستید:\n/start کد\n"
+    "• گرفتن کد ورود: در صفحهٔ ورود برنامه شماره‌تان را وارد "
+    "کنید؛ کد همین‌جا می‌آید.\n\n"
+    "حساب شما باید در برنامه ثبت شده باشد؛ این ربات به‌تنهایی "
+    "حساب تازه نمی‌سازد. کد ورود را به هیچ‌کس ندهید.")
+
+
+def login_keyboard() -> dict | None:
+    """Inline buttons under bot messages: open the app login page
+    (only when this deployment's public https origin is configured)
+    and show the help text."""
+    base = (get_settings().PUBLIC_BASE_URL or "").strip().rstrip("/")
+    row = []
+    if base.startswith("https://"):
+        row.append({"text": "ورود به برنامه", "url": f"{base}/login"})
+    row.append({"text": "راهنما", "callback_data": "help"})
+    return {"inline_keyboard": [row]}
 
 
 class BaleError(Exception):
@@ -167,31 +220,46 @@ async def unlink(db, auth, person_id: uuid.UUID) -> None:
 async def handle_update(db: AsyncSession, update: dict) -> dict:
     """Process one Bale update (webhook body or polling getUpdates item).
 
-    Only `/start <code>` linking is handled; anything else gets a short
-    Persian help reply when possible. Returns a small status dict.
+    `/start` welcomes and explains linking, `/start <code>` binds the
+    chat to the account, `/help` (or the راهنما button) shows help;
+    anything else gets the help text. Returns a small status dict.
     """
-    message = (update or {}).get("message") or {}
+    update = update or {}
+    callback = update.get("callback_query") or {}
+    message = update.get("message") or callback.get("message") or {}
     chat = message.get("chat") or {}
     chat_id = chat.get("id")
     text = (message.get("text") or "").strip()
-    sender = message.get("from") or {}
+    sender = message.get("from") or callback.get("from") or {}
     username = sender.get("username") or chat.get("username")
     if chat_id is None:
         return {"ok": True, "action": "ignored"}
     chat_id = str(chat_id)
 
-    async def reply(msg: str):
+    async def reply(msg: str, *, keyboard: bool = False):
         try:
-            await bale_send_message(chat_id, msg, db=db)
+            await bale_send_message(
+                chat_id, msg, db=db,
+                reply_markup=login_keyboard() if keyboard else None)
         except DeliveryError:
             pass  # linking result stands even if the reply fails
 
+    if callback:
+        if (callback.get("data") or "") == "help":
+            await reply(HELP_TEXT, keyboard=True)
+            return {"ok": True, "action": "help"}
+        return {"ok": True, "action": "ignored"}
+
+    if _START_ONLY_RE.match(text):
+        await reply(WELCOME_TEXT, keyboard=True)
+        return {"ok": True, "action": "welcome"}
+    if _HELP_RE.match(text) or text == "راهنما":
+        await reply(HELP_TEXT, keyboard=True)
+        return {"ok": True, "action": "help"}
+
     m = _START_RE.match(text)
     if not m:
-        await reply(
-            "سلام! این ربات کد ورود به برنامهٔ مدیریت ساختمان را "
-            "می‌فرستد.\nبرای وصل شدن، کد اتصالی را که مدیر ساختمان "
-            "داده به این شکل بفرستید:\n/start کد")
+        await reply(HELP_TEXT, keyboard=True)
         return {"ok": True, "action": "help"}
 
     code_hash = _hash_link_code(m.group(1))
@@ -236,7 +304,9 @@ async def handle_update(db: AsyncSession, update: dict) -> dict:
     person = await db.get(Person, link.person_id)
     name = person.full_name if person else ""
     await reply(
-        f"حساب بلهٔ شما به مدیریت ساختمان وصل شد{('، ' + name) if name else ''}. "
-        "از این به بعد کد ورود همین‌جا برایتان می‌آید.")
+        f"حساب بلهٔ شما به مدیریت ساختمان وصل شد{('، ' + name) if name else ''}. ✅\n"
+        "از این به بعد کد ورود همین‌جا برایتان می‌آید؛ در صفحهٔ "
+        "ورود برنامه شماره‌تان را وارد کنید.",
+        keyboard=True)
     return {"ok": True, "action": "linked",
             "person_id": str(link.person_id)}

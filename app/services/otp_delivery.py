@@ -54,7 +54,8 @@ async def _resolve_token(db=None, token: str | None = None) -> str:
 
 
 async def bale_send_message(chat_id: str, text: str, db=None,
-                            token: str | None = None) -> dict:
+                            token: str | None = None,
+                            reply_markup: dict | None = None) -> dict:
     """Send one message through the Bale bot. Raises DeliveryError."""
     s = get_settings()
     token = await _resolve_token(db, token)
@@ -63,10 +64,12 @@ async def bale_send_message(chat_id: str, text: str, db=None,
             "ربات بله تنظیم نشده است؛ مدیر پلتفرم باید توکن ربات را "
             "در تنظیمات برنامه وارد کند", 503)
     url = f"{s.BALE_API_BASE.rstrip('/')}/bot{token}/sendMessage"
+    payload: dict = {"chat_id": chat_id, "text": text}
+    if reply_markup:
+        payload["reply_markup"] = reply_markup
     try:
         async with _client() as client:
-            resp = await client.post(url, json={"chat_id": chat_id,
-                                                "text": text},
+            resp = await client.post(url, json=payload,
                                        follow_redirects=False)
     except httpx.HTTPError:
         log.exception("Bale sendMessage network error")

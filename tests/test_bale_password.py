@@ -236,6 +236,49 @@ def test_fixed_password_set_login_change_lockout_and_manager_reset(ctx):
     assert r.status_code == 401
 
 
+def test_bot_welcome_help_and_login_button(ctx):
+    client, _ids = ctx
+    _switch_to_bale()
+    get_settings().PUBLIC_BASE_URL = "https://building.example.com"
+    headers = {"X-Bale-Bot-Api-Secret-Token": "webhook-secret"}
+
+    def send(update):
+        SENT.clear()
+        r = client.post("/api/bale/webhook", json=update,
+                        headers=headers)
+        assert r.status_code == 200, r.text
+        assert len(SENT) == 1
+        return r.json(), SENT[0][1]
+
+    # /start without a code: welcome + how linking works + buttons.
+    out, payload = send({"update_id": 10, "message": {
+        "text": "/start", "chat": {"id": 555010}, "from": {}}})
+    assert out["action"] == "welcome"
+    assert "خوش آمدید" in payload["text"]
+    assert "کد اتصال" in payload["text"]
+    assert "ثبت شده" in payload["text"]
+    buttons = payload["reply_markup"]["inline_keyboard"][0]
+    assert buttons[0]["url"] == "https://building.example.com/login"
+    assert buttons[1]["callback_data"] == "help"
+
+    # /help and the راهنما button (callback) both show help.
+    out, payload = send({"update_id": 11, "message": {
+        "text": "/help", "chat": {"id": 555010}, "from": {}}})
+    assert out["action"] == "help"
+    assert "راهنمای ربات" in payload["text"]
+    out, payload = send({"update_id": 12, "callback_query": {
+        "data": "help", "from": {},
+        "message": {"chat": {"id": 555010}}}})
+    assert out["action"] == "help"
+    assert "راهنمای ربات" in payload["text"]
+
+    # Unknown text gets help, never silence.
+    out, payload = send({"update_id": 13, "message": {
+        "text": "سلام", "chat": {"id": 555010}, "from": {}}})
+    assert out["action"] == "help"
+    get_settings().PUBLIC_BASE_URL = ""
+
+
 def test_login_page_shows_three_paths(ctx):
     client, _ids = ctx
     r = client.get("/login")

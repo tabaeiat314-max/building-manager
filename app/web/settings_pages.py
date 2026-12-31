@@ -22,17 +22,16 @@ router = APIRouter(tags=["web"])
 
 async def _page(request, auth, db, *, ai_result=None, generated=None,
                 msg=None, error=None, status=200):
-    # Global settings are platform-admin only; a building manager
-    # still gets this page for backup/font/AI-summary (st=None hides
-    # the global sections), everyone else is refused.
+    # Global settings (Bale token, AI key, legal texts) are
+    # platform-admin only: st stays None for everyone else, so the
+    # template never renders those sections at all. Every signed-in
+    # user still gets this page for personal settings (own font);
+    # backup/export/AI-summary are gated to building managers in
+    # the template via managed_buildings.
     if settings_service.is_platform_admin(auth):
         st = await settings_service.get_status(db, auth)
-    elif auth.has("base:write"):
-        st = None
     else:
-        raise HTTPException(
-            status_code=403,
-            detail="تنظیمات سراسری برنامه فقط برای مدیر پلتفرم است")
+        st = None
     buildings = []
     managed_buildings = []
     for bid, roles in auth.roles_by_building.items():

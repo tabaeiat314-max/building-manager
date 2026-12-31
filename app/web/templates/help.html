@@ -4,9 +4,8 @@
 {% block description %}راهنمای استفاده از برنامهٔ مدیریت ساختمان: ورود، شارژ، رسید، اطلاعیه و تعمیرات{% endblock %}
 {% block content %}
 <h1>❓ راهنما و پرسش‌های پرتکرار</h1>
-{% if auth %}<p class="mut">شما با نقش
-{% for r in roles %}<span class="tag">{{ role_labels.get(r, r) }}</span> {% endfor %}
-وارد شده‌اید؛ بخش‌های مربوط به نقش شما پایین آمده است.</p>
+{% if auth %}<p class="mut">نقش شما:
+{% for r in roles %}<span class="tag">{{ role_labels.get(r, r) }}</span> {% endfor %}</p>
 {% else %}<p class="mut">برای دیدن راهنمای نقش خودتان اول وارد شوید.</p>
 <p><a class="btn cta" href="/login">ورود به برنامه</a></p>{% endif %}
 

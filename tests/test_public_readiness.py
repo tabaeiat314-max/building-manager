@@ -268,8 +268,10 @@ def test_isolation_matrix(ctx, capsys):
     web = web_login(ids["res_a_phone"], capsys)
     r = web.get(f"/app/buildings/{b}")
     assert r.status_code == 403 and "دسترسی مجاز نیست" in r.text
+    # Settings page: personal font only, global sections hidden.
     r = web.get("/app/settings")
-    assert r.status_code == 403
+    assert r.status_code == 200
+    assert "/app/settings/bale-token" not in r.text
 
 
 # --- Onboarding + proof level + legal acceptance --------------------------------

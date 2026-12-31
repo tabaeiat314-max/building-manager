@@ -2,7 +2,7 @@
 {% block title %}راه‌اندازی ساختمان — مدیریت ساختمان{% endblock %}
 {% block content %}
 <h1>🏢 راه‌اندازی ساختمان</h1>
-<p class="mut">چند گام کوتاه است و هر گام را می‌توانید رد کنید و بعداً کاملش کنید. شما مدیر این ساختمان می‌شوید.</p>
+<p class="mut">چند گام کوتاه؛ هر گام را می‌توانید رد کنید.</p>
 <div class="card">
 <form class="wizard" method="post" action="/app/onboarding" aria-label="راه‌اندازی ساختمان">
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -40,7 +40,7 @@
 
 <fieldset class="step" data-title="اشخاص و نقش‌ها">
 <legend>چه کسانی در ساختمان‌اند؟</legend>
-<p class="step-help">اختیاری است. تا سه نفر را همین‌جا اضافه کنید (نام و شمارهٔ موبایل)؛ بقیه را بعداً از صفحهٔ ساختمان اضافه می‌کنید. شمارهٔ موبایل، راه ورود آن‌ها به برنامه است.</p>
+<p class="step-help">اختیاری؛ تا سه نفر. شمارهٔ موبایل راه ورود آن‌هاست.</p>
 {% for i in [1,2,3] %}
 <div class="subcard">
 <label for="ob-pname-{{ i }}">نام شخص {{ i|fa }} (اختیاری)</label>
@@ -69,10 +69,10 @@
 <label class="checkline"><input type="checkbox" name="accept_legal" value="1" required>
 <span><a href="/privacy" target="_blank" rel="noopener">حریم خصوصی</a> و
 <a href="/terms" target="_blank" rel="noopener">قوانین استفاده</a> را خواندم و می‌پذیرم.</span></label>
-<p class="mut">با ساختن ساختمان، شما مدیر آن می‌شوید و وضعیت اثبات مدیریت‌تان «خوداظهار» ثبت می‌شود تا وقتی مدارک‌تان بررسی شود.</p>
+<p class="mut">اثبات مدیریت فعلاً «خوداظهار» ثبت می‌شود.</p>
 <div class="sticky-action"><button class="cta" type="submit">🏢 ساختن ساختمان</button></div>
 </fieldset>
 </form>
 </div>
-<p class="mut">هنوز آماده نیستید؟ <a href="/app">برگشت به خانه</a> — هر وقت خواستید از همین‌جا شروع کنید.</p>
+<p class="mut"><a href="/app">برگشت به خانه</a></p>
 {% endblock %}

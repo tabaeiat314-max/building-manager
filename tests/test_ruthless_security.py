@@ -159,9 +159,19 @@ def test_global_settings_platform_admin_only(ctx, capsys):
     assert "/app/settings/bale-token" not in page.text
     assert "/app/settings/public-content" not in page.text
     assert "backup.json" in page.text
-    assert client.get("/app/settings", headers=res).status_code == 403
+    # Resident: personal settings only (own font), no global sections,
+    # no backup/export either.
+    page = client.get("/app/settings", headers=res)
+    assert page.status_code == 200
+    assert "/app/font/upload" in page.text
+    assert "/app/settings/bale-token" not in page.text
+    assert "/app/settings/ai" not in page.text
+    assert "/app/settings/public-content" not in page.text
+    assert "backup.json" not in page.text
+    assert "ربات بله" not in page.text
     page = client.get("/app/settings", headers=plat)
     assert "/app/settings/bale-token" in page.text
+    assert "/app/settings/public-content" in page.text
 
 
 def test_env_phone_bootstraps_platform_admin(ctx, capsys):

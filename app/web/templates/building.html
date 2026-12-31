@@ -3,7 +3,6 @@
 {% block content %}
 <p><a class="backlink" href="/app">→ ساختمان‌های من</a></p>
 <div class="card hero">
-<p class="eyebrow">🏢 ساختمان شما</p>
 <h1>{{ building.name }}</h1>
 <p style="margin:0">{% for r in roles %}<span class="tag">{{ role_labels.get(r, r) }}</span> {% endfor %}
 {% if building.manager_proof_status == "VERIFIED" %}<span class="tag ok">✅ مدیریت تأییدشده</span>
@@ -42,11 +41,10 @@
 {% if is_manager %}
 {% set pending = submissions|selectattr("status", "in", ["PENDING", "DUPLICATE_FLAGGED"])|list %}
 <div class="card{% if pending %} attention{% endif %}" id="pending-receipts">
-<div class="row between"><h2>🧾 رسیدهای پرداخت در انتظار بررسی</h2>
+<div class="row between"><h2>🧾 رسیدهای منتظر بررسی</h2>
 {% if pending %}<span class="tag amber">{{ pending|length|fa }} رسید منتظر</span>{% endif %}</div>
 {% if not submissions %}
 <div class="empty"><span class="ico">✅</span><p class="ttl">رسیدی در انتظار نیست</p>
-<p>همهٔ رسیدها بررسی شده‌اند؛ آفرین!</p>
 <a class="btn ghost" href="#new-charge">💰 صدور شارژ تازه</a></div>
 {% endif %}
 {% for s in submissions %}
@@ -110,7 +108,7 @@
 
 <div class="card" id="receipt">
 <h2>🧾 ثبت رسید پرداخت کارت‌به‌کارت</h2>
-<p class="mut">سه گام ساده است؛ در پایان، قبل از ارسال همه‌چیز را یک بار با هم مرور می‌کنیم.</p>
+<p class="mut">در پایان، قبل از ارسال مرور می‌کنید.</p>
 <form class="wizard" method="post" action="/app/buildings/{{ building.id }}/receipt" enctype="multipart/form-data">
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 <fieldset class="step" data-title="مبلغ">
@@ -404,7 +402,7 @@
 {% if people %}<span class="tag">{{ people|length|fa }} نفر</span>{% endif %}
 <span class="chev">⌄</span></summary>
 <div class="details-body">
-<p class="mut">کد ورود با ربات بله می‌رود، بدون پیامک. اتصال فقط با کد اتصال انجام می‌شود تا خودش برای ربات بفرستد؛ شناسهٔ گفتگو دستی ثبت نمی‌شود.</p>
+<p class="mut">اتصال فقط با کد اتصال انجام می‌شود.</p>
 {% if not people %}<div class="empty"><span class="ico">👥</span>
 <p class="ttl">شخص دیگری ثبت نشده است</p>
 <a class="btn" href="#add-person">👥 افزودن اولین شخص</a></div>{% endif %}
@@ -489,7 +487,7 @@
 {% if invites is defined and invites %}<span class="tag">{{ invites|length|fa }}</span>{% endif %}
 <span class="chev" aria-hidden="true">⌄</span></summary>
 <div class="details-body">
-<p class="mut">کد دعوت یک‌بارمصرف و زمان‌دار بسازید و برای شخص بفرستید؛ هر وقت خواستید لغوش کنید. شخص بعد از ورود، کد را در «دعوت به ساختمان» وارد می‌کند.</p>
+<p class="mut">کد یک‌بارمصرف بسازید و برای شخص بفرستید.</p>
 {% if invites is defined and invites %}
 {% for row in invites %}
 <div class="listrow"><span class="ico">✉️</span>

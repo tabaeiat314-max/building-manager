@@ -318,4 +318,6 @@ def test_settings_web_page_manager_only(ctx, capsys):
     assert TOKEN not in r.text and AI_KEY not in r.text
     res = _login(client, ids["resident_phone"], capsys)
     r = client.get("/app/settings", headers=res)
-    assert r.status_code == 403
+    assert r.status_code == 200
+    assert "/app/font/upload" in r.text
+    assert "/app/settings/bale-token" not in r.text

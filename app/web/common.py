@@ -49,14 +49,18 @@ def _check_csrf(request: Request, token: str) -> None:
 
 def _render(request, name, ctx=None, status=200):
     ctx = dict(ctx or {})
-    ctx.setdefault("csrf_token", _csrf(request))
+    # First visit: mint the token now so the form on THIS page carries it;
+    # the cookie below stores the same value (else first login 403s).
+    fresh_csrf = "" if request.cookies.get("csrf_token") \
+        else secrets.token_urlsafe(32)
+    ctx.setdefault("csrf_token", _csrf(request) or fresh_csrf)
     ctx.setdefault("msg", request.query_params.get("msg"))
     ctx.setdefault("error", request.query_params.get("error"))
     ctx.setdefault("role_labels", ROLE_LABELS)
     ctx.setdefault("csp_nonce", getattr(request.state, "csp_nonce", ""))
     response = templates.TemplateResponse(request, name, ctx, status_code=status)
-    if not request.cookies.get("csrf_token"):
-        response.set_cookie("csrf_token", secrets.token_urlsafe(32),
+    if fresh_csrf:
+        response.set_cookie("csrf_token", fresh_csrf,
                             httponly=False, samesite="lax",
                             secure=get_settings().APP_ENV == "production")
     return response

@@ -2,13 +2,13 @@
 {% block title %}تنظیمات برنامه — مدیریت ساختمان{% endblock %}
 {% block content %}
 <h1>⚙️ تنظیمات برنامه</h1>
-<p class="mut">تنظیمات سراسری (ربات بله، هوش مصنوعی، متن‌های عمومی) فقط برای مدیر پلتفرم است؛ مدیر ساختمان پشتیبان‌گیری و فونت را می‌بیند. توکن و کلیدها رمزنگاری‌شده ذخیره می‌شوند و هیچ‌وقت دوباره نشان داده نمی‌شوند؛ فقط چهار رقم آخرشان دیده می‌شود. اگر توکن در فایل سرور (.env) گذاشته شده باشد، همان مقدم است.</p>
+{% if st %}<p class="mut">توکن و کلیدها رمزنگاری‌شده ذخیره می‌شوند و دوباره نشان داده نمی‌شوند.</p>{% endif %}
 {% if generated %}<div class="card attention"><strong>🔐 رمز وب‌هوک تازه (فقط همین یک بار نشان داده می‌شود):</strong><br>
 <code dir="ltr">{{ generated }}</code>
 <p class="mut">همین رمز را هنگام ثبت وب‌هوک در بله به‌عنوان secret_token بدهید و جایی امن نگهش دارید.</p></div>{% endif %}
 {% if ai_result %}<div class="card"><h2>{{ ai_result.label }}</h2><p>{{ ai_result.text }}</p></div>{% endif %}
 
-{% if st %}<div class="section-head"><span class="ico">💬</span>
+{% if st %}<div class="col"><div class="section-head"><span class="ico">💬</span>
 <div><h2>ربات بله</h2><p class="mut">کد ورود بدون پیامک</p></div></div>
 <div class="card">
 {% if st.bale_bot_token.configured %}<p class="ok">✅ توکن ثبت شده است (…{{ st.bale_bot_token.last4 }}) — منبع: {{ "فایل سرور" if st.bale_bot_token.source == "env" else "تنظیمات برنامه" }}</p>
@@ -50,10 +50,11 @@
 </form>{% endif %}
 </div>
 
-<div class="section-head"><span class="ico">🤖</span>
+</div>
+<div class="col"><div class="section-head"><span class="ico">🤖</span>
 <div><h2>دستیار هوش مصنوعی</h2><p class="mut">فقط توضیح و خلاصه</p></div></div>
 <div class="card">
-<p class="mut">هوش مصنوعی هیچ‌چیز ثبت نمی‌کند و عدد رسمی نمی‌سازد؛ فقط مانده و گزارش را با عددهای دفتر ساختمان توضیح می‌دهد. نام و شمارهٔ هیچ‌کس برایش فرستاده نمی‌شود.</p>
+<p class="mut">فقط توضیح می‌دهد؛ چیزی ثبت نمی‌کند و اطلاعات شخصی نمی‌گیرد.</p>
 {% if st.ai.api_key.configured %}<p class="ok">✅ کلید API ثبت شده است (…{{ st.ai.api_key.last4 }})</p>
 {% else %}<p class="mut">کلید API هنوز ثبت نشده است.</p>{% endif %}
 <form method="post" action="/app/settings/ai">
@@ -79,18 +80,21 @@
 <button class="ghost" type="submit">حذف کلید API</button>
 </form>{% endif %}
 </div>
-{% endif %}{% for b in buildings %}
+</div></div>
+{% endif %}
+{% if managed_buildings %}<div class="card">
+{% for b in managed_buildings %}
 <form method="post" action="/app/settings/ai/summarize/{{ b.id }}">
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 <button class="ghost" type="submit">📝 خلاصهٔ گزارش مالی «{{ b.name }}» با هوش مصنوعی</button>
 </form>
 {% endfor %}
-</div>
+</div>{% endif %}
 
-<div class="section-head"><span class="ico">🔤</span>
+<div class="col"><div class="section-head"><span class="ico">🔤</span>
 <div><h2>فونت برنامه</h2><p class="mut">خط دلخواه‌تان برای همهٔ صفحه‌ها</p></div></div>
 <div class="card">
-<p class="mut">اگر فونت خاصی دوست دارید، فایلش را اینجا بفرستید تا همهٔ صفحه‌ها با همان خط نشان داده شوند. نمونه: <strong>مدیریت ساختمان ۱۲۳۴۵</strong></p>
+<p class="mut">نمونه: <strong>مدیریت ساختمان ۱۲۳۴۵</strong></p>
 <form method="post" action="/app/font/upload" enctype="multipart/form-data">
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 <label>فایل فونت <span class="hint">فرمت‌های woff2، woff، ttf یا otf</span></label>
@@ -101,12 +105,12 @@
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 <button class="ghost" type="submit">برگشت به فونت پیش‌فرض</button>
 </form>
-</div>
+</div></div>
 
-<div class="section-head"><span class="ico">💾</span>
+{% if managed_buildings or is_platform_admin %}<div class="col"><div class="section-head"><span class="ico">💾</span>
 <div><h2>پشتیبان‌گیری</h2><p class="mut">یک نسخهٔ امن از اطلاعات ساختمان</p></div></div>
 <div class="card">
-<p class="mut">فایل پشتیبان را دانلود کنید و جای امنی نگه دارید تا اگر روزی مشکلی پیش آمد، اطلاعات ساختمان از دست نرود.</p>
+<p class="mut">فایل پشتیبان را جای امنی نگه دارید.</p>
 <div class="sticky-action">
 <a class="btn cta" href="/app/settings/backup.json" download>💾 دانلود فایل پشتیبان</a>
 </div>
@@ -122,12 +126,12 @@
 <hr>
 <p><a class="btn ghost" href="/app/platform">🛡️ صفحهٔ مدیر پلتفرم — بررسی اثبات مدیریت ساختمان‌ها</a></p>
 {% endif %}
-</div>
+</div></div>{% endif %}
 
-{% if st %}<div class="section-head"><span class="ico" aria-hidden="true">📜</span>
+{% if st %}<div class="col"><div class="section-head"><span class="ico" aria-hidden="true">📜</span>
 <div><h2>متن‌های عمومی و پشتیبانی</h2><p class="mut">حریم خصوصی، قوانین و راه ارتباطی</p></div></div>
 <div class="card">
-<p class="mut">این متن‌ها در صفحه‌های عمومی <a href="/privacy">حریم خصوصی</a> و <a href="/terms">قوانین استفاده</a> نشان داده می‌شوند و راه ارتباطی پشتیبانی در صفحهٔ ورود و راهنما می‌آید. متن پیش‌فرض پیش‌نویس است؛ پیش از عرضهٔ عمومی وکیل باید آن را بررسی کند. خالی گذاشتن متن یعنی برگشت به پیش‌نویس.</p>
+<p class="mut">متن پیش‌فرض پیش‌نویس است؛ خالی گذاشتن یعنی برگشت به پیش‌نویس.</p>
 <form method="post" action="/app/settings/public-content">
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 <label for="set-support">راه ارتباطی پشتیبانی <span class="hint">مثلاً شمارهٔ تماس یا نام کاربری بلهٔ پشتیبانی.</span></label>
@@ -138,6 +142,6 @@
 <textarea id="set-terms" name="terms_text" rows="8">{{ public_content.terms_text if public_content is defined else '' }}</textarea>
 <button type="submit">ذخیرهٔ متن‌های عمومی</button>
 </form>
-</div>
+</div></div>
 {% endif %}
 {% endblock %}

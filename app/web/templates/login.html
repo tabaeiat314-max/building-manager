@@ -5,13 +5,12 @@
 <div class="loginwrap">
 <img class="logo" src="/static/icon-512.png" alt="مدیریت ساختمان">
 <h1>مدیریت ساختمان</h1>
-<p class="mut">شارژ، رسید، اطلاعیه و تعمیرات ساختمان؛<br>همه در یک اپ، ساده و امن.</p>
+<p class="mut">شارژ، رسید، اطلاعیه و تعمیرات؛ همه در یک اپ.</p>
 <div class="card">
-<p class="eyebrow">چطور وارد می‌شوید؟</p>
 <div class="seg" role="tablist" aria-label="روش ورود">
 <button type="button" role="tab" id="tab-bale" aria-controls="panel-bale" data-tab="bale" aria-selected="true">💬 کد بله</button>
 <button type="button" role="tab" id="tab-password" aria-controls="panel-password" data-tab="password" aria-selected="false">🔑 رمز ثابت</button>
-<button type="button" role="tab" id="tab-pin" aria-controls="panel-pin" data-tab="pin" aria-selected="false">🔢 رمز شش‌رقمی</button>
+<button type="button" role="tab" id="tab-pin" aria-controls="panel-pin" data-tab="pin" aria-selected="false">🔢 رمز سریع</button>
 </div>
 <section data-panel="bale" id="panel-bale" role="tabpanel" aria-label="ورود با کد ربات بله" aria-labelledby="tab-bale">
 {% if step == "code" %}
@@ -25,13 +24,14 @@
 <div class="sticky-action"><button class="cta" type="submit">ورود به ساختمان ←</button></div>
 </form>
 {% else %}
-<p class="mut">شمارهٔ موبایل‌تان را بنویسید؛ کد ورود در <strong>بله</strong>، از طرف ربات ساختمان می‌آید و پیامکی در کار نیست. اگر حساب بله‌تان هنوز وصل نشده، از مدیر ساختمان کد اتصال بگیرید.</p>
+<p class="mut">کد ورود در <strong>بله</strong> می‌آید؛ پیامکی در کار نیست. اگر حسابتان وصل نیست، از مدیر کد اتصال بگیرید.</p>
 <form method="post" action="/login/otp/request">
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 <label for="login-phone-1">شمارهٔ موبایل</label>
 <input id="login-phone-1" class="ltr-input" name="phone" inputmode="tel" autocomplete="tel"
        placeholder="0912 000 0000" required>
 <div class="sticky-action"><button class="cta" type="submit">ارسال کد در بله 💬</button></div>
+<p style="text-align:center;margin:.6rem 0 0"><a class="btn ghost full" href="https://ble.ir/building_management_bot" target="_blank" rel="noopener">💬 ربات بله: @building_management_bot</a></p>
 </form>
 {% endif %}
 </section>
@@ -58,8 +58,7 @@
 </form></section>
 </div>
 {% if support_contact is defined and support_contact %}<p class="mut">📞 پشتیبانی: {{ support_contact }}</p>{% endif %}
-<p class="mut"><a href="/privacy">حریم خصوصی</a> · <a href="/terms">قوانین استفاده</a> · <a href="/help">راهنما</a></p>
-<p class="mut">📲 برای نصب روی گوشی: منوی مرورگر ← «افزودن به صفحهٔ اصلی»</p>
+<p class="mut">📲 نصب روی گوشی: منوی مرورگر ← «افزودن به صفحهٔ اصلی»</p>
 </div>
 {% endblock %}
 {% block scripts %}

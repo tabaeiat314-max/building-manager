@@ -16,16 +16,13 @@
 <a class="btn ghost" href="/app/units/{{ u.unit.id }}/statement">صورت‌حساب واحد</a>
 </div>
 {% elif buildings %}
-<p class="mut">{{ buildings[0].building.name }} —
-{% for r in buildings[0].roles %}{{ role_labels.get(r, r) }}{% if not loop.last %}، {% endif %}{% endfor %}</p>
 {% if "SUPERVISOR" in buildings[0].roles and "MANAGER" not in buildings[0].roles %}
-<p style="margin:.4rem 0 0">گزارش‌های مالی ساختمان را اینجا ببینید؛ همه‌چیز از دفتر ساختمان خوانده می‌شود.</p>
+<p style="margin:.4rem 0 0">گزارش مالی ساختمان، فقط خواندنی.</p>
 <div class="row" style="margin-top:.8rem">
 <a class="btn cta grow" href="/app/buildings/{{ buildings[0].building.id }}/report">📊 دیدن گزارش مالی</a>
 <a class="btn ghost" href="/app/buildings/{{ buildings[0].building.id }}/audit">🧾 سابقهٔ کارها</a>
 </div>
 {% elif "MANAGER" in buildings[0].roles %}
-<p style="margin:.4rem 0 0">امروز ساختمان دست شماست؛ از «کارهای امروز» پایین شروع کنید.</p>
 {% endif %}
 {% else %}
 <p class="mut">هنوز به ساختمانی وصل نیستید.</p>
@@ -38,7 +35,7 @@
 <p>نسخهٔ تازه‌ای از <a href="/privacy">حریم خصوصی</a> و <a href="/terms">قوانین استفاده</a> هست؛ لطفاً بخوانید و بپذیرید.</p>
 <form method="post" action="/app/legal/accept">
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-<button type="submit">خواندم و می‌پذیرم</button>
+<button class="full" type="submit">خواندم و می‌پذیرم</button>
 </form>
 </div>
 {% endif %}
@@ -70,7 +67,7 @@
      else (b.fund_balance_toman if b.fund_balance_toman is defined else none) %}
 {% if pending is not none or arrears is not none or fund is not none %}
 <div class="card{% if pending %} attention{% endif %}">
-<div class="row between"><h2>☀️ کارهای امروز — {{ b.building.name }}</h2></div>
+<h2>☀️ کارهای امروز</h2>
 <div class="stats">
 {% if pending is not none %}
 <a class="stat{% if pending %} amber{% endif %}" href="/app/buildings/{{ b.building.id }}#pending-receipts">
@@ -96,21 +93,12 @@
 <a href="/app/buildings/{{ b.building.id }}#new-charge">💰 صدور شارژ تازه</a>
 <a href="/app/buildings/{{ b.building.id }}#new-expense">🧺 ثبت هزینه</a>
 <a href="/app/buildings/{{ b.building.id }}#new-announcement">📣 اطلاعیهٔ تازه</a>
-<a href="/app/buildings/{{ b.building.id }}#pending-receipts">🧾 رسیدهای منتظر</a>
 <a href="/app/onboarding">🏢 ساختمان تازه</a>
 </div>
 {% endif %}
 
 {# ===== Supervisor: reports first ===== #}
 {% if "SUPERVISOR" in b.roles and "MANAGER" not in b.roles %}
-<div class="card">
-<h2>📊 نظارت بر {{ b.building.name }}</h2>
-<p class="mut">فقط خواندنی است؛ هیچ عددی اینجا عوض نمی‌شود.</p>
-<div class="row">
-<a class="btn cta grow" href="/app/buildings/{{ b.building.id }}/report">گزارش مالی</a>
-<a class="btn ghost" href="/app/buildings/{{ b.building.id }}/audit">سابقهٔ کارها</a>
-</div>
-</div>
 {% endif %}
 
 <nav class="quick" aria-label="دسترسی سریع">
@@ -140,7 +128,6 @@
 {% endfor %}
 <div class="row">
 <a class="btn grow" href="/app/buildings/{{ b.building.id }}">ورود به ساختمان ←</a>
-{% if "MANAGER" in b.roles %}<a class="btn ghost" href="/app/settings">⚙️ تنظیمات برنامه</a>{% endif %}
 </div>
 </div>
 
@@ -179,8 +166,7 @@
 <div><h2>حساب من</h2><p class="mut">راه‌های ورود و اتصال بله</p></div></div>
 <div class="card" id="bale">
 <h2>💬 اتصال به ربات بله</h2>
-<p class="mut">کد ورود بدون پیامک، در بله می‌آید.</p>
-{% if bale_linked %}<p class="ok">✅ حساب بلهٔ شما وصل است{% if bale_username %} (@{{ bale_username }}){% endif %}؛ کد ورود در بله می‌آید.</p>
+{% if bale_linked %}<p class="ok">✅ حساب بله وصل است{% if bale_username %} (@{{ bale_username }}){% endif %}.</p>
 {% else %}<p class="mut">حساب بلهٔ شما هنوز وصل نیست. کد اتصال بگیرید و آن را برای ربات{% if bot_username %} @{{ bot_username }}{% endif %} در بله بفرستید.</p>{% endif %}
 <form method="post" action="/app/bale/link-code">
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -199,7 +185,6 @@
 <input name="current_password" type="password" autocomplete="current-password">
 <button type="submit">ثبت رمز ثابت</button>
 </form>
-<p class="mut">با رمز ثابت هم می‌توانید وارد شوید؛ کنار کد بله و رمز شش‌رقمی.</p>
 </div>
 <div class="card" id="pin">
 <h2>🔢 رمز شش‌رقمی ورود سریع</h2>
@@ -216,7 +201,7 @@
 
 <div class="card" id="my-data">
 <h2>⬇️ اطلاعات من</h2>
-<p class="mut">نسخه‌ای از اطلاعات خودتان (نقش‌ها، واحدها، رسیدها و درخواست‌ها) را به‌صورت فایل JSON دانلود کنید. رمزها برای امنیت در فایل نیستند.</p>
+<p class="mut">فایل JSON اطلاعات خودتان؛ بدون رمزها.</p>
 <div class="row">
 <a class="btn grow" href="/app/account/export.json" download>⬇️ دانلود اطلاعات من</a>
 <a class="btn ghost" href="/app/help">❓ راهنما</a>

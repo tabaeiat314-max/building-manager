@@ -20,6 +20,10 @@ def normalize_phone_value(raw: str) -> str:
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
     APP_NAME: str = "مدیریت ساختمان"
+    # Public https origin of this deployment, e.g.
+    # https://building.example.com — used for the Bale bot login
+    # button and webhook registration. Empty = no button/webhook.
+    PUBLIC_BASE_URL: str = ""
     APP_ENV: str = "development"
     DEBUG: bool = True
     SECRET_KEY: str = "change-me"
