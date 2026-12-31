@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}صورت‌حساب واحد {{ st.unit_number }}{% endblock %}
+{% block content %}
+<p><a class="backlink" href="/app/buildings/{{ st.building_id }}">→ بازگشت به ساختمان</a></p>
+<div class="card hero">
+<p class="eyebrow">🧾 صورت‌حساب واحد {{ st.unit_number|fa }}</p>
+<p class="mut" style="margin:.3rem 0 0">ماندهٔ شما</p>
+<p class="huge" style="margin:0">{{ st.balance_toman|toman }}</p>
+<p style="margin:.2rem 0 0"><span class="tag">
+{% if st.balance_toman > 0 %}بدهی — لطفاً پرداخت کنید
+{% elif st.balance_toman < 0 %}بستانکاری — از شارژ بعدی کم می‌شود
+{% else %}✅ تسویه‌اید{% endif %}</span></p>
+{% if st.balance_toman > 0 %}
+<a class="btn cta" style="margin-top:.8rem" href="/app/buildings/{{ st.building_id }}#receipt">🧾 ثبت رسید پرداخت</a>
+{% endif %}
+</div>
+
+<div class="card"><h2>💰 شارژها</h2>
+{% if not st.charges %}<div class="empty"><span class="ico">💰</span>
+<p class="ttl">شارژی ثبت نشده است</p></div>
+{% else %}
+<div class="tablewrap"><table>
+<tr><th>عنوان</th><th>سررسید</th><th>مبلغ</th><th>پرداخت‌شده</th><th>مانده</th></tr>
+{% for c in st.charges %}<tr><td>{{ c.title }}</td><td>{{ c.due_date|jalali }}</td>
+<td>{{ c.amount_toman|toman }}</td><td>{{ c.paid_toman|toman }}</td>
+<td><strong class="{{ 'bad' if c.remaining_toman > 0 else 'ok' }}">{{ c.remaining_toman|toman }}</strong></td></tr>{% endfor %}
+</table></div>{% endif %}
+</div>
+
+<div class="card"><h2>💳 پرداخت‌ها</h2>
+{% if not st.payments %}<div class="empty"><span class="ico">💳</span>
+<p class="ttl">پرداختی ثبت نشده است</p>
+<a class="btn" href="/app/buildings/{{ st.building_id }}#receipt">🧾 ثبت رسید پرداخت</a></div>
+{% else %}
+<div class="tablewrap"><table>
+<tr><th>تاریخ</th><th>مبلغ</th><th></th></tr>
+{% for p in st.payments %}<tr><td>{{ p.paid_at|jalali }}</td><td>{{ p.amount_toman|toman }}</td>
+<td>{% if p.reversed %}<span class="tag bad">برگشت‌خورده</span>{% else %}<span class="tag ok">✅ ثبت‌شده</span>{% endif %}</td></tr>{% endfor %}
+</table></div>{% endif %}
+</div>
+
+<div class="card"><h2>📜 تاریخچهٔ مانده</h2>
+{% if not st.balance_history %}<div class="empty"><span class="ico">📜</span>
+<p class="ttl">تاریخچه‌ای نیست</p></div>
+{% else %}
+<div class="tablewrap"><table>
+<tr><th>تاریخ</th><th>بدهکار</th><th>بستانکار</th><th>مانده</th></tr>
+{% for h in st.balance_history %}<tr><td>{{ h.at|jalali }}</td>
+<td>{{ h.debit_toman|toman if h.debit_toman else "—" }}</td>
+<td>{{ h.credit_toman|toman if h.credit_toman else "—" }}</td>
+<td><strong>{{ h.running_balance_toman|toman }}</strong></td></tr>{% endfor %}
+</table></div>{% endif %}
+</div>
+{% endblock %}

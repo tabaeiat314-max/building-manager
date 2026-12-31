@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}توضیح ماندهٔ واحد{% endblock %}
+{% block content %}
+<h1>🤖 توضیح ماندهٔ واحد</h1>
+{% if ai_result %}
+<div class="card">
+<h2>{{ ai_result.label }}</h2>
+<p>{{ ai_result.text }}</p>
+<div class="stats"><div class="stat">
+<span class="lbl">🧾 ماندهٔ رسمی دفتر (مثبت = بدهی)</span>
+<span class="val">{{ ai_result.source_numbers.balance_toman_positive_is_debt|toman }}</span>
+</div></div>
+<p class="mut">عدد رسمی همیشه از دفتر ساختمان است؛ هوش مصنوعی فقط توضیح می‌دهد.</p>
+</div>
+{% else %}
+<div class="skeleton" aria-hidden="true"></div>
+<div class="card empty"><span class="ico">🤖</span>
+<p class="ttl">توضیحی آماده نیست</p>
+<p>دستیار هوش مصنوعی شاید خاموش باشد؛ ماندهٔ رسمی را در صورت‌حساب ببینید.</p>
+<a class="btn" href="/app">بازگشت به داشبورد</a></div>
+{% endif %}
+<a class="btn ghost" href="/app">→ بازگشت به داشبورد</a>
+{% endblock %}

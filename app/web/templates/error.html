@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}خطا {{ status|fa }} — مدیریت ساختمان{% endblock %}
+{% block content %}
+<div class="loginwrap">
+<div class="card empty" role="alert">
+<span class="ico" aria-hidden="true">{{ icon }}</span>
+<p class="ttl" style="font-size:1.35rem">{{ heading }}</p>
+<p>{{ message }}</p>
+<p class="mut">کد خطا: {{ status|fa }}</p>
+<div class="row">
+<a class="btn cta grow" href="{{ home_path }}">{{ home_label }}</a>
+<a class="btn ghost" href="/help">راهنما</a>
+</div>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}لاگ حسابرسی{% endblock %}
+{% block content %}
+<p><a class="backlink" href="/app/buildings/{{ building_id }}">→ بازگشت به ساختمان</a></p>
+<h1>🧾 لاگ حسابرسی</h1>
+<p class="mut">سابقهٔ همهٔ کارهای مهم ساختمان — جمع {{ total|fa }} رکورد، بدون دادهٔ شخصی.</p>
+<div class="card">
+{% if not rows %}
+<div class="empty"><span class="ico">🧾</span><p class="ttl">هنوز سابقه‌ای ثبت نشده است</p>
+<a class="btn ghost" href="/app/buildings/{{ building_id }}">بازگشت به ساختمان</a></div>
+{% else %}
+{% for r in rows %}
+<div class="listrow"><span class="ico">🧾</span>
+<div class="grow"><strong dir="ltr">{{ r.action }}</strong><br>
+<span class="mut"><span dir="ltr">{{ r.entity_type }}</span> · {{ r.created_at|jalali }}</span></div></div>
+{% endfor %}
+{% if pagination is defined and pagination.pages > 1 %}
+<nav class="pagination" aria-label="صفحه‌های سابقه">
+{% if pagination.has_prev %}<a class="btn ghost small" href="?page={{ pagination.page - 1 }}">→ قبلی</a>{% else %}<span></span>{% endif %}
+<span class="mut">صفحهٔ {{ pagination.page|fa }} از {{ pagination.pages|fa }}</span>
+{% if pagination.has_next %}<a class="btn ghost small" href="?page={{ pagination.page + 1 }}">بعدی ←</a>{% else %}<span></span>{% endif %}
+</nav>{% endif %}
+{% endif %}
+</div>
+{% endblock %}

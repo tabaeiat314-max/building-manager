@@ -1,0 +1,594 @@
+{% extends "base.html" %}
+{% block title %}{{ building.name }} — مدیریت ساختمان{% endblock %}
+{% block content %}
+<p><a class="backlink" href="/app">→ ساختمان‌های من</a></p>
+<div class="card hero">
+<p class="eyebrow">🏢 ساختمان شما</p>
+<h1>{{ building.name }}</h1>
+<p style="margin:0">{% for r in roles %}<span class="tag">{{ role_labels.get(r, r) }}</span> {% endfor %}
+{% if building.manager_proof_status == "VERIFIED" %}<span class="tag ok">✅ مدیریت تأییدشده</span>
+{% elif building.manager_proof_status == "REJECTED" %}<span class="tag amber">اثبات مدیریت رد شده{% if building.manager_proof_note %} — {{ building.manager_proof_note }}{% endif %}</span>
+{% else %}<span class="tag amber">مدیریت خوداظهار — هنوز تأیید نشده</span>{% endif %}</p>
+{% if own_units %}
+{% set u = own_units[0] %}
+<p class="mut" style="margin:.7rem 0 0">ماندهٔ واحد {{ u.unit.unit_number|fa }}</p>
+<p class="huge" style="margin:0">{{ u.balance|toman }}
+<small>{% if u.balance > 0 %}(بدهی){% elif u.balance < 0 %}(بستانکاری){% else %}(تسویه){% endif %}</small></p>
+<a class="btn cta" href="#receipt">🧾 ثبت رسید پرداخت</a>
+{% elif can_finance and report %}
+<p class="mut" style="margin:.7rem 0 0">موجودی صندوق</p>
+<p class="huge" style="margin:0">{{ report.fund_balance_toman|toman }}</p>
+{% endif %}
+</div>
+
+<div class="chips" aria-label="بخش‌های ساختمان">
+{% if is_manager %}<a href="#pending-receipts">🧾 رسیدهای منتظر</a>{% endif %}
+{% if own_units or is_manager or can_finance %}<a href="#charges">💰 پول ساختمان</a>{% endif %}
+{% if own_units %}<a href="#receipt">🧾 رسید پرداخت</a>{% endif %}
+{% if can_ops %}<a href="#announcements">📣 اطلاعیه‌ها</a>
+<a href="#maintenance">🔧 تعمیرات</a>{% endif %}
+{% if can_finance %}<a href="/app/buildings/{{ building.id }}/report">📊 گزارش مالی</a>{% endif %}
+</div>
+
+{% if my_buildings is defined and my_buildings|length > 1 %}
+<nav class="card" aria-label="جابه‌جایی بین ساختمان‌ها">
+<h2>🔀 ساختمان‌های من</h2>
+<div class="chips">
+{% for mb in my_buildings %}<a href="/app/buildings/{{ mb.id }}"{% if mb.current %} aria-current="page"{% endif %}>{{ mb.name }}{% if mb.current %} ✓{% endif %}</a>{% endfor %}
+</div></nav>
+{% endif %}
+
+{# ===== Manager: pending receipts first, prominent ===== #}
+{% if is_manager %}
+{% set pending = submissions|selectattr("status", "in", ["PENDING", "DUPLICATE_FLAGGED"])|list %}
+<div class="card{% if pending %} attention{% endif %}" id="pending-receipts">
+<div class="row between"><h2>🧾 رسیدهای پرداخت در انتظار بررسی</h2>
+{% if pending %}<span class="tag amber">{{ pending|length|fa }} رسید منتظر</span>{% endif %}</div>
+{% if not submissions %}
+<div class="empty"><span class="ico">✅</span><p class="ttl">رسیدی در انتظار نیست</p>
+<p>همهٔ رسیدها بررسی شده‌اند؛ آفرین!</p>
+<a class="btn ghost" href="#new-charge">💰 صدور شارژ تازه</a></div>
+{% endif %}
+{% for s in submissions %}
+<div class="subcard">
+<div class="row between">
+<strong>🚪 واحد {{ s.unit_number|fa }}</strong>
+<span class="tag{% if s.status in ["PENDING", "DUPLICATE_FLAGGED"] %} amber{% endif %}">{{ s.status }}</span>
+</div>
+<p style="margin:.2rem 0"><span class="big">{{ s.amount_toman|toman }}</span><br>
+<span class="mut">کد پیگیری {{ s.tracking_code|fa }} · تاریخ پرداخت {{ s.paid_at|jalali }}</span>
+{% if s.duplicate_flag %}<br><span class="warn">⚠ {{ s.duplicate_reason }}</span>{% endif %}</p>
+{% if s.status in ["PENDING", "DUPLICATE_FLAGGED"] %}
+<form method="post" action="/app/submissions/{{ s.id }}/approve">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="building_id" value="{{ building.id }}">
+<label>مبلغ تأییدشده (تومان) <span class="hint">خالی بگذارید یعنی همان مبلغ رسید.</span></label>
+<input name="verified_amount_toman" type="number" min="1" inputmode="numeric">
+<label>دلیل <span class="hint">فقط اگر مبلغ تأییدشده بیشتر از رسید است.</span></label>
+<input name="note">
+<button class="cta full" type="submit">✅ تأیید این رسید</button></form>
+<details class="mini"><summary>رد کردن یا درخواست اطلاعات بیشتر…</summary>
+<form method="post" action="/app/submissions/{{ s.id }}/reject">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="building_id" value="{{ building.id }}">
+<label>دلیل رد</label><input name="note" required>
+<button class="danger" type="submit">رد رسید</button></form>
+<form method="post" action="/app/submissions/{{ s.id }}/request-info">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="building_id" value="{{ building.id }}">
+<label>چه اطلاعاتی لازم است؟</label><input name="note" required>
+<button class="ghost" type="submit">درخواست اطلاعات</button></form>
+</details>
+{% endif %}
+</div>
+{% endfor %}
+</div>
+{% endif %}
+
+{# ===== Money ===== #}
+{% if own_units or is_manager or can_finance %}
+<div class="section-head" id="charges"><span class="ico">💰</span>
+<div><h2>پول ساختمان</h2><p class="mut">شارژ، مانده و هزینه‌ها</p></div></div>
+
+{% if own_units %}
+<div class="card"><h2>🚪 واحدهای من</h2>
+{% for u in own_units %}
+<div class="listrow"><span class="ico">🚪</span>
+<div class="grow"><strong>واحد {{ u.unit.unit_number|fa }}</strong><br>
+<span class="mut">مانده:
+<strong class="{{ 'bad' if u.balance > 0 else 'ok' }}">{{ u.balance|toman }}</strong>
+{% if u.balance > 0 %}(بدهی){% elif u.balance < 0 %}(بستانکاری){% else %}(تسویه){% endif %}</span></div>
+<a class="btn ghost small" href="/app/units/{{ u.unit.id }}/statement">صورت‌حساب</a></div>
+{% endfor %}
+{% for u in own_units %}
+<form method="post" action="/app/ai/explain-unit/{{ u.unit.id }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<button class="ghost" type="submit">🤖 توضیح ماندهٔ واحد {{ u.unit.unit_number|fa }} با هوش مصنوعی</button>
+</form>
+{% endfor %}
+</div>
+
+<div class="card" id="receipt">
+<h2>🧾 ثبت رسید پرداخت کارت‌به‌کارت</h2>
+<p class="mut">سه گام ساده است؛ در پایان، قبل از ارسال همه‌چیز را یک بار با هم مرور می‌کنیم.</p>
+<form class="wizard" method="post" action="/app/buildings/{{ building.id }}/receipt" enctype="multipart/form-data">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<fieldset class="step" data-title="مبلغ">
+<legend>چقدر پرداخت کردید؟</legend>
+<p class="step-help">اگر بدهی‌تان را کامل داده‌اید، مبلغ خودش آماده است.</p>
+<label>واحد</label>
+<select name="unit_id" id="receipt-unit" data-summary="واحد">
+{% for u in own_units %}<option value="{{ u.unit.id }}" data-balance="{{ u.balance }}">واحد {{ u.unit.unit_number|fa }}</option>{% endfor %}
+</select>
+<label>مبلغ (تومان)</label>
+<input class="money-input" name="amount_toman" id="receipt-amount" inputmode="numeric" data-money
+       data-summary="مبلغ پرداختی" data-summary-money
+       value="{{ own_units[0].balance if own_units[0].balance > 0 else '' }}" required>
+</fieldset>
+<fieldset class="step" data-title="تاریخ و کد">
+<legend>کی پرداخت کردید؟</legend>
+<p class="step-help">تاریخ امروز آماده است؛ اگر دیروز پرداخت کرده‌اید عوضش کنید.</p>
+<label>تاریخ پرداخت (شمسی، مثل ۱۴۰۵/۰۹/۳۰)</label>
+<input name="paid_jalali" value="{{ today_jalali }}" data-summary="تاریخ پرداخت" required>
+<label>کد پیگیری بانکی <span class="hint">روی رسید کارت‌به‌کارت نوشته شده است.</span></label>
+<input name="tracking_code" data-summary="کد پیگیری" required>
+</fieldset>
+<fieldset class="step" data-title="عکس رسید">
+<legend>عکس رسید را بفرستید</legend>
+<p class="step-help">عکس یا فایل رسید را انتخاب کنید تا مدیر بتواند بررسی کند.</p>
+<label>عکس رسید</label>
+<input name="receipt" type="file" accept="image/*,.pdf" data-summary="فایل رسید" required>
+<label>توضیح (اختیاری)</label>
+<input name="note" data-summary="توضیح" placeholder="مثلاً: شارژ آذرماه">
+</fieldset>
+<fieldset class="step" data-title="بررسی و ارسال">
+<legend>همه‌چیز درست است؟</legend>
+<p class="step-help">یک نگاه به این خلاصه بیندازید؛ اگر چیزی اشتباه بود، با «برگشت» درستش کنید.</p>
+<div class="wizard-summary"></div>
+<div class="sticky-action"><button class="cta" type="submit">🧾 ارسال رسید برای مدیر</button></div>
+</fieldset>
+</form>
+</div>
+{% endif %}
+
+{% if is_manager %}
+<div class="grid">
+<div class="card" id="new-charge"><h2>💰 صدور شارژ</h2>
+<p class="mut">مبلغ کل را بنویسید؛ بین واحدها خودش تقسیم می‌شود.</p>
+<form class="wizard" method="post" action="/app/buildings/{{ building.id }}/charges">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<fieldset class="step" data-title="عنوان و مبلغ">
+<legend>شارژ تازه</legend>
+<label>عنوان</label><input name="title" value="شارژ ماهانه" data-summary="عنوان شارژ" required>
+<label>مبلغ کل (تومان)</label>
+<input class="money-input" name="total_amount_toman" inputmode="numeric" data-money
+       data-summary="مبلغ کل" data-summary-money required>
+</fieldset>
+<fieldset class="step" data-title="نوع و تقسیم">
+<legend>این شارژ از کیست و چطور تقسیم شود؟</legend>
+<label>نوع شارژ</label>
+<div class="choice-grid">
+<label class="choice"><input type="radio" name="kind" value="CURRENT" data-summary="نوع شارژ" checked>
+<span>جاری (ساکن)<small>هزینه‌های هر ماه؛ ساکن می‌پردازد.</small></span></label>
+<label class="choice"><input type="radio" name="kind" value="CAPITAL" data-summary="نوع شارژ">
+<span>سرمایه‌ای (مالک)<small>کارهای بزرگ ساختمان؛ مالک می‌پردازد.</small></span></label>
+</div>
+<label>روش تقسیم</label>
+<select name="allocation_method" data-summary="روش تقسیم">
+<option value="">پیش‌فرض ساختمان</option><option value="EQUAL">مساوی</option>
+<option value="AREA">متراژ</option><option value="OCCUPANTS">نفرات</option>
+<option value="COMBINED">ترکیبی</option></select>
+</fieldset>
+<fieldset class="step" data-title="بررسی و صدور">
+<legend>همه‌چیز درست است؟</legend>
+<p class="step-help">با صدور شارژ، سهم هر واحد در صورت‌حسابش می‌نشیند.</p>
+<div class="wizard-summary"></div>
+<div class="sticky-action"><button class="cta" type="submit">💰 صدور شارژ</button></div>
+</fieldset>
+</form>
+{% if not charges %}<div class="empty"><span class="ico">💰</span>
+<p class="ttl">هنوز شارژی صادر نشده است</p><p>با فرم بالا اولین شارژ را صادر کنید.</p></div>{% endif %}
+{% if charges %}
+<details class="mini"><summary>شارژهای قبلی ({{ charges|length|fa }})</summary>
+<div class="tablewrap"><table><tr><th>عنوان</th><th>مبلغ کل</th></tr>
+{% for c in charges %}<tr><td>{{ c.title }}</td><td>{{ c.total_amount_toman|toman }}</td></tr>{% endfor %}
+</table></div></details>
+{% endif %}
+</div>
+
+<div class="card" id="new-expense"><h2>🧺 ثبت هزینه</h2>
+<p class="mut">هر خرجی برای ساختمان کرده‌اید، اینجا ثبت کنید.</p>
+<form class="wizard" method="post" action="/app/buildings/{{ building.id }}/expenses">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<fieldset class="step" data-title="چه خرجی؟">
+<legend>هزینهٔ تازه</legend>
+<label>عنوان</label>
+<input name="title" data-summary="عنوان هزینه" placeholder="مثلاً: تعمیر پمپ آب" required>
+<label>دسته</label>
+<input name="category" data-summary="دسته" list="expense-cats" required placeholder="تعمیرات، نظافت…">
+<datalist id="expense-cats">
+<option value="تعمیرات"></option><option value="نظافت"></option><option value="قبوض"></option>
+<option value="آسانسور"></option><option value="باغبانی"></option><option value="سایر"></option>
+</datalist>
+</fieldset>
+<fieldset class="step" data-title="مبلغ و منبع">
+<legend>چقدر و از کجا پرداخت شد؟</legend>
+<label>مبلغ (تومان)</label>
+<input class="money-input" name="amount_toman" inputmode="numeric" data-money
+       data-summary="مبلغ هزینه" data-summary-money required>
+<label>منبع پرداخت</label>
+<div class="choice-grid">
+<label class="choice"><input type="radio" name="payment_source" value="FUND" data-summary="منبع پرداخت" checked>
+<span>از صندوق<small>از موجودی صندوق ساختمان کم می‌شود.</small></span></label>
+<label class="choice"><input type="radio" name="payment_source" value="UNPAID" data-summary="منبع پرداخت">
+<span>پرداخت‌نشده<small>فعلاً فقط ثبت می‌شود تا بعداً پرداخت شود.</small></span></label>
+<label class="choice"><input type="radio" name="payment_source" value="MANAGER_POCKET" data-summary="منبع پرداخت">
+<span>از جیب مدیر<small>مدیر از جیب خودش داده و طلبکار می‌شود.</small></span></label>
+<label class="choice"><input type="radio" name="payment_source" value="MANAGER_ADVANCE" data-summary="منبع پرداخت">
+<span>از تنخواه مدیر<small>از تنخواهی که دست مدیر است پرداخت شده.</small></span></label>
+</div>
+</fieldset>
+<fieldset class="step" data-title="بررسی و ثبت">
+<legend>همه‌چیز درست است؟</legend>
+<div class="wizard-summary"></div>
+<div class="sticky-action"><button class="cta" type="submit">🧺 ثبت هزینه</button></div>
+</fieldset>
+</form>
+{% if not expenses %}<div class="empty"><span class="ico">🧺</span>
+<p class="ttl">هنوز هزینه‌ای ثبت نشده است</p><p>با فرم بالا اولین هزینه را ثبت کنید.</p></div>{% endif %}
+{% if expenses %}
+<details class="mini"><summary>هزینه‌های قبلی ({{ expenses|length|fa }})</summary>
+<div class="tablewrap"><table><tr><th>عنوان</th><th>مبلغ</th><th>وضعیت</th></tr>
+{% for e in expenses %}<tr><td>{{ e.title }}</td><td>{{ e.amount_toman|toman }}</td><td>{{ e.status }}</td></tr>{% endfor %}
+</table></div></details>
+{% endif %}
+</div>
+</div>
+{% endif %}
+
+{% if can_finance and report %}
+<div class="card"><h2>📊 گزارش مالی</h2>
+<div class="stats">
+<div class="stat"><span class="lbl">🏦 موجودی صندوق</span>
+<span class="val">{{ report.fund_balance_toman|toman }}</span></div>
+<div class="stat"><span class="lbl">⏳ مطالبات واحدها</span>
+<span class="val">{{ report.unit_receivable_toman|toman }}</span></div>
+<div class="stat"><span class="lbl">🧺 هزینه‌ها</span>
+<span class="val">{{ report.expenses_total_toman|toman }}</span></div>
+</div>
+<div class="row">
+<a class="btn grow" href="/app/buildings/{{ building.id }}/report">گزارش کامل</a>
+<a class="btn ghost" href="/app/buildings/{{ building.id }}/audit">🧾 سابقهٔ کارها</a>
+{% if is_manager %}<a class="btn ghost" href="/app/settings">⚙️ تنظیمات برنامه</a>{% endif %}
+</div>
+</div>
+{% endif %}
+{% endif %}
+
+{# ===== Announcements / polls / maintenance ===== #}
+{% if can_ops %}
+<div class="section-head"><span class="ico">📣</span>
+<div><h2>خبرهای ساختمان</h2><p class="mut">اطلاعیه، نظرسنجی و تعمیرات</p></div></div>
+
+<div class="card" id="announcements"><h2>📣 اطلاعیه‌ها</h2>
+{% if not announcements %}
+<div class="empty"><span class="ico">📭</span><p class="ttl">اطلاعیه‌ای نیست</p>
+{% if is_manager %}<a class="btn" href="#new-announcement">📣 نوشتن اولین اطلاعیه</a>
+{% else %}<p>هر وقت خبر تازه‌ای باشد، همین‌جا می‌بینید.</p>{% endif %}</div>
+{% endif %}
+{% for a in announcements %}
+<div class="listrow"><span class="ico">📣</span>
+<div class="grow"><strong>{{ a.title }}</strong>
+<span class="mut">· {{ a.published_at|jalali }}</span><br>{{ a.body }}
+{% if not a.read_by_me and not is_manager %}
+<form class="inline" method="post" action="/app/announcements/{{ a.id }}/read">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="building_id" value="{{ building.id }}">
+<button class="ghost small" type="submit">✅ خواندم</button></form>{% endif %}
+</div></div>
+{% endfor %}
+{% if ann_pagination is defined and ann_pagination and ann_pagination.pages > 1 %}
+<nav class="pagination" aria-label="صفحه‌های اطلاعیه‌ها">
+{% if ann_pagination.has_prev %}<a class="btn ghost small" href="?ann_page={{ ann_pagination.page - 1 }}#announcements">→ قبلی</a>{% else %}<span></span>{% endif %}
+<span class="mut">صفحهٔ {{ ann_pagination.page|fa }} از {{ ann_pagination.pages|fa }} ({{ ann_pagination.total|fa }} اطلاعیه)</span>
+{% if ann_pagination.has_next %}<a class="btn ghost small" href="?ann_page={{ ann_pagination.page + 1 }}#announcements">بعدی ←</a>{% else %}<span></span>{% endif %}
+</nav>{% endif %}
+{% if is_manager %}
+<form id="new-announcement" method="post" action="/app/buildings/{{ building.id }}/announcements">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<h3 style="margin-top:1rem">📣 اطلاعیهٔ تازه</h3>
+<label>عنوان اطلاعیه</label><input name="title" placeholder="مثلاً: قطعی آب فردا" required>
+<label>متن</label><textarea name="body" placeholder="کوتاه و روشن بنویسید…" required></textarea>
+<label>مخاطب</label>
+<div class="choice-grid">
+<label class="choice"><input type="radio" name="audience" value="ALL" checked><span>همه</span></label>
+<label class="choice"><input type="radio" name="audience" value="RESIDENTS"><span>ساکنان</span></label>
+<label class="choice"><input type="radio" name="audience" value="OWNERS"><span>مالکان</span></label>
+</div>
+<div class="sticky-action"><button class="cta" type="submit">📣 انتشار اطلاعیه</button></div>
+</form>{% endif %}
+</div>
+
+<details class="card" id="polls"{% if polls|selectattr("is_open")|list %} open{% endif %}>
+<summary>🗳️ نظرسنجی‌ها
+{% if polls %}<span class="tag">{{ polls|length|fa }}</span>{% endif %}
+<span class="chev">⌄</span></summary>
+<div class="details-body">
+{% if not polls %}
+<div class="empty"><span class="ico">🗳️</span><p class="ttl">نظرسنجی‌ای نیست</p>
+{% if is_manager %}<a class="btn" href="#new-poll">🗳️ ساختن اولین نظرسنجی</a>{% endif %}</div>
+{% endif %}
+{% for p in polls %}
+<div class="subcard">
+<p style="margin:0"><strong>{{ p.title }}</strong>
+{% if p.is_open %}<span class="tag ok">باز</span>{% else %}<span class="tag">بسته</span>{% endif %}</p>
+{% if p.is_open and not is_manager %}
+<form method="post" action="/app/polls/{{ p.id }}/vote">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="building_id" value="{{ building.id }}">
+{% if p.audience == "OWNERS" and own_units %}
+<label>واحد</label><select name="unit_id">{% for u in own_units %}<option value="{{ u.unit.id }}">واحد {{ u.unit.unit_number|fa }}</option>{% endfor %}</select>{% endif %}
+<div class="choice-grid">
+{% for o in p.options %}<label class="choice">
+<input type="radio" name="option_id" value="{{ o.id }}" required><span>{{ o.text }}</span></label>{% endfor %}
+</div>
+<button type="submit">🗳️ ثبت رأی</button></form>
+{% else %}
+<ul>{% for o in p.options %}<li>{{ o.text }}{% if o.votes is not none %} — {{ o.votes|fa }} رأی{% endif %}</li>{% endfor %}</ul>
+{% endif %}
+{% if is_manager and p.is_open %}
+<form method="post" action="/app/polls/{{ p.id }}/close">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="building_id" value="{{ building.id }}">
+<button class="ghost" type="submit">بستن نظرسنجی</button></form>{% endif %}
+</div>
+{% endfor %}
+{% if is_manager %}
+<form id="new-poll" method="post" action="/app/buildings/{{ building.id }}/polls">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<h3>🗳️ نظرسنجی تازه</h3>
+<label>عنوان نظرسنجی</label><input name="title" placeholder="مثلاً: رنگ راه‌پله چه باشد؟" required>
+<label>گزینه‌ها <span class="hint">هر خط، یک گزینه.</span></label>
+<textarea name="options" placeholder="آبی&#10;سبز&#10;کرم" required></textarea>
+<label>مخاطب</label>
+<div class="choice-grid">
+<label class="choice"><input type="radio" name="audience" value="ALL" checked><span>همه</span></label>
+<label class="choice"><input type="radio" name="audience" value="RESIDENTS"><span>ساکنان</span></label>
+<label class="choice"><input type="radio" name="audience" value="OWNERS"><span>مالکان</span></label>
+</div>
+<button type="submit">ساخت نظرسنجی</button></form>{% endif %}
+</div>
+</details>
+
+<div class="card" id="maintenance"><h2>🔧 درخواست‌های تعمیرات</h2>
+{% if not maintenance %}
+<div class="empty"><span class="ico">✅</span><p class="ttl">درخواستی نیست</p>
+<p>همه‌چیز سر جایش است.</p>
+<a class="btn ghost" href="#new-maintenance">🔧 ثبت درخواست تعمیر</a></div>
+{% endif %}
+{% for m in maintenance %}
+<div class="listrow"><span class="ico">🔧</span>
+<div class="grow"><strong>{{ m.title }}</strong> <span class="tag">{{ m.status }}</span><br>
+<span class="mut">{{ m.created_at|jalali }}</span>
+{% if m.description %}<br>{{ m.description }}{% endif %}
+<details class="mini"><summary>یادداشت یا تغییر وضعیت…</summary>
+<form method="post" action="/app/maintenance/{{ m.id }}/update">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="building_id" value="{{ building.id }}">
+{% if is_manager %}<label>وضعیت</label><select name="status">
+<option value="">بدون تغییر</option><option value="OPEN">باز</option>
+<option value="IN_PROGRESS">در حال انجام</option><option value="DONE">انجام شد</option>
+<option value="CANCELLED">لغو</option></select>{% endif %}
+<label>یادداشت</label><input name="body">
+<button class="ghost" type="submit">ثبت</button></form>
+</details>
+</div></div>
+{% endfor %}
+<form id="new-maintenance" method="post" action="/app/buildings/{{ building.id }}/maintenance">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<h3 style="margin-top:1rem">🔧 درخواست تعمیر تازه</h3>
+<label>عنوان درخواست</label><input name="title" placeholder="مثلاً: چکهٔ شیر پارکینگ" required>
+<label>توضیح</label><textarea name="description" placeholder="کجاست و چه اتفاقی افتاده؟"></textarea>
+<label>محل</label><select name="unit_id"><option value="">مشاعات</option>
+{% for u in own_units %}<option value="{{ u.unit.id }}">واحد {{ u.unit.unit_number|fa }}</option>{% endfor %}</select>
+<div class="sticky-action"><button class="cta" type="submit">🔧 ثبت درخواست</button></div>
+</form>
+</div>
+{% endif %}
+
+{# ===== People & handover (collapsible) ===== #}
+{% if handovers or is_manager %}
+{% if is_manager %}
+<details class="card" id="people">
+<summary>👥 اشخاص: اتصال بله و رمز ثابت
+{% if people %}<span class="tag">{{ people|length|fa }} نفر</span>{% endif %}
+<span class="chev">⌄</span></summary>
+<div class="details-body">
+<p class="mut">کد ورود با ربات بله می‌رود، بدون پیامک. اتصال فقط با کد اتصال انجام می‌شود تا خودش برای ربات بفرستد؛ شناسهٔ گفتگو دستی ثبت نمی‌شود.</p>
+{% if not people %}<div class="empty"><span class="ico">👥</span>
+<p class="ttl">شخص دیگری ثبت نشده است</p>
+<a class="btn" href="#add-person">👥 افزودن اولین شخص</a></div>{% endif %}
+{% for p in people %}
+<div class="subcard">
+<p style="margin:0"><strong>{{ p.full_name }}</strong> —
+{% if p.bale_chat_id %}<span class="ok">✅ بله وصل است</span>{% else %}<span class="bad">بله وصل نیست</span>{% endif %}</p>
+<form method="post" action="/app/persons/{{ p.id }}/bale">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="building_id" value="{{ building.id }}">
+<label>نام کاربری بله (اختیاری)</label>
+<input name="bale_username" value="{{ p.bale_username or '' }}">
+<button type="submit">ذخیرهٔ نام کاربری بله</button></form>
+<form class="inline" method="post" action="/app/persons/{{ p.id }}/bale/link-code">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<button class="ghost" type="submit">💬 ساخت کد اتصال برای {{ p.full_name }}</button></form>
+<details class="mini"><summary>بازنشانی رمز ثابت {{ p.full_name }}…</summary>
+<form method="post" action="/app/persons/{{ p.id }}/password/reset">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="building_id" value="{{ building.id }}">
+<label>رمز موقت تازه <span class="hint">دست‌کم ۸ نویسه؛ شخص در ورود بعدی باید عوضش کند.</span></label>
+<input name="temporary_password" type="password" autocomplete="new-password" required>
+<button class="danger" type="submit">بازنشانی رمز ثابت {{ p.full_name }}</button></form>
+</details>
+</div>
+{% endfor %}
+
+{% if people_pagination is defined and people_pagination and people_pagination.pages > 1 %}
+<nav class="pagination" aria-label="صفحه‌های اشخاص">
+{% if people_pagination.has_prev %}<a class="btn ghost small" href="?people_page={{ people_pagination.page - 1 }}#people">→ قبلی</a>{% else %}<span></span>{% endif %}
+<span class="mut">صفحهٔ {{ people_pagination.page|fa }} از {{ people_pagination.pages|fa }} ({{ people_pagination.total|fa }} نفر)</span>
+{% if people_pagination.has_next %}<a class="btn ghost small" href="?people_page={{ people_pagination.page + 1 }}#people">بعدی ←</a>{% else %}<span></span>{% endif %}
+</nav>{% endif %}
+<form id="add-person" method="post" action="/app/buildings/{{ building.id }}/persons">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<h3>👥 افزودن شخص تازه</h3>
+<label for="ap-name">نام و نام خانوادگی</label>
+<input id="ap-name" name="full_name" required>
+<label for="ap-phone">شمارهٔ موبایل <span class="hint">راه ورود شخص به برنامه است.</span></label>
+<input id="ap-phone" name="phone" class="ltr-input" inputmode="tel" placeholder="0912 000 0000" required>
+<label for="ap-role">نقش</label>
+<select id="ap-role" name="role">
+<option value="RESIDENT">ساکن</option>
+<option value="OWNER">مالک</option>
+<option value="SUPERVISOR">ناظر (فقط گزارش مالی)</option>
+</select>
+<label for="ap-unit">شمارهٔ واحد (اختیاری)</label>
+<input id="ap-unit" name="unit_number" inputmode="numeric" placeholder="مثلاً ۳">
+<button type="submit">👥 افزودن شخص</button>
+</form>
+</div>
+</details>
+
+<details class="card" id="units">
+<summary>🚪 واحدهای ساختمان
+{% if units is defined and units %}<span class="tag">{{ units|length|fa }} واحد</span>{% endif %}
+<span class="chev" aria-hidden="true">⌄</span></summary>
+<div class="details-body">
+{% if units is defined and units %}
+<div class="chips" aria-label="واحدها">
+{% for u in units %}<span class="tag">واحد {{ u.unit_number|fa }}</span>{% endfor %}
+</div>
+{% else %}<div class="empty"><span class="ico">🚪</span>
+<p class="ttl">هنوز واحدی ساخته نشده است</p>
+<a class="btn" href="#add-unit">🚪 ساختن اولین واحد</a></div>{% endif %}
+<form id="add-unit" method="post" action="/app/buildings/{{ building.id }}/units">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<h3>🚪 واحد تازه</h3>
+<label for="au-number">شمارهٔ واحد</label>
+<input id="au-number" name="unit_number" required>
+<label for="au-floor">طبقه (اختیاری)</label>
+<input id="au-floor" name="floor" type="number" inputmode="numeric">
+<label for="au-area">متراژ (اختیاری)</label>
+<input id="au-area" name="area_sqm" type="number" min="1" inputmode="numeric">
+<button type="submit">🚪 ساختن واحد</button>
+</form>
+</div>
+</details>
+
+<details class="card" id="invites">
+<summary>✉️ دعوت‌نامه‌ها
+{% if invites is defined and invites %}<span class="tag">{{ invites|length|fa }}</span>{% endif %}
+<span class="chev" aria-hidden="true">⌄</span></summary>
+<div class="details-body">
+<p class="mut">کد دعوت یک‌بارمصرف و زمان‌دار بسازید و برای شخص بفرستید؛ هر وقت خواستید لغوش کنید. شخص بعد از ورود، کد را در «دعوت به ساختمان» وارد می‌کند.</p>
+{% if invites is defined and invites %}
+{% for row in invites %}
+<div class="listrow"><span class="ico">✉️</span>
+<div class="grow"><strong>{{ role_labels.get(row.invite.role, row.invite.role) }}</strong>
+{% if row.unit_number %}· واحد {{ row.unit_number|fa }}{% endif %}<br>
+<span class="mut">اعتبار تا {{ row.invite.expires_at|jalali }} —
+{{ {'ACTIVE':'فعال','USED':'استفاده‌شده','REVOKED':'لغوشده','EXPIRED':'منقضی'}.get(row.state, row.state) }}</span></div>
+{% if row.state == 'ACTIVE' %}
+<form class="inline" method="post" action="/app/invites/{{ row.invite.id }}/revoke" data-confirm="این دعوت لغو شود؟">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="building_id" value="{{ building.id }}">
+<button class="danger small" type="submit">لغو دعوت</button></form>
+{% endif %}
+</div>
+{% endfor %}
+{% else %}<div class="empty"><span class="ico">✉️</span>
+<p class="ttl">دعوت‌نامه‌ای نیست</p>
+<a class="btn" href="#new-invite">✉️ ساختن اولین دعوت</a></div>{% endif %}
+<form id="new-invite" method="post" action="/app/buildings/{{ building.id }}/invites">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<h3>✉️ دعوت تازه</h3>
+<label for="inv-role">نقش</label>
+<select id="inv-role" name="role">
+<option value="RESIDENT">ساکن</option>
+<option value="OWNER">مالک</option>
+<option value="SUPERVISOR">ناظر (فقط گزارش مالی)</option>
+</select>
+<label for="inv-unit">شمارهٔ واحد (اختیاری)</label>
+<input id="inv-unit" name="unit_number" inputmode="numeric" placeholder="مثلاً ۳">
+<label for="inv-ttl">اعتبار (روز)</label>
+<input id="inv-ttl" name="ttl_days" type="number" min="1" max="30" value="7" inputmode="numeric">
+<button type="submit">✉️ ساختن کد دعوت</button>
+</form>
+</div>
+</details>
+{% endif %}
+
+<details class="card" id="handover"{% if handovers|selectattr("status", "equalto", "PENDING")|list %} open{% endif %}>
+<summary>🤝 تحویل مدیریت<span class="chev">⌄</span></summary>
+<div class="details-body">
+{% if not handovers %}<div class="empty"><span class="ico">🤝</span>
+<p class="ttl">تحویلی در جریان نیست</p>
+{% if is_manager %}<p>با فرم پایین تحویل مدیریت را شروع کنید.</p>{% endif %}</div>{% endif %}
+{% for h in handovers %}
+<div class="subcard">
+<p style="margin:0">وضعیت: <span class="tag amber">{{ h.status }}</span><br>
+موجودی صندوق در snapshot:
+<strong>{{ h.snapshot.fund_balance_toman|toman if h.snapshot else "—" }}</strong></p>
+{% if h.status == "PENDING" %}
+{% if is_manager and h.from_person_id == auth.person.id|string %}
+<form method="post" action="/app/handovers/{{ h.id }}/checklist">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="building_id" value="{{ building.id }}">
+{% for item in h.checklist %}
+<label class="checkline"><input type="checkbox" name="done" value="{{ item.key }}"
+{% if item.done %}checked{% endif %}> {{ item.label }}</label>
+{% endfor %}
+<button class="ghost" type="submit">ذخیرهٔ چک‌لیست</button></form>
+{% endif %}
+<div class="row">
+<form class="inline" method="post" action="/app/handovers/{{ h.id }}/confirm" data-confirm="تأیید تحویل؟">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="building_id" value="{{ building.id }}">
+<button type="submit">✅ تأیید تحویل</button></form>
+<form class="inline" method="post" action="/app/handovers/{{ h.id }}/cancel">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="building_id" value="{{ building.id }}">
+<button class="danger" type="submit">لغو تحویل</button></form>
+</div>
+{% endif %}
+</div>
+{% endfor %}
+{% if is_manager %}
+<form method="post" action="/app/buildings/{{ building.id }}/handovers">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<label>جانشین مدیر</label>
+<select name="to_person_id">{% for p in people %}<option value="{{ p.id }}">{{ p.full_name }}</option>{% endfor %}</select>
+<button type="submit">🤝 شروع تحویل مدیریت</button></form>{% endif %}
+</div>
+</details>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script nonce="{{ csp_nonce }}">
+/* Receipt: changing the unit refills the amount with that unit's debt,
+   unless the resident already typed their own amount. */
+(function(){
+  var unit=document.getElementById('receipt-unit');
+  var amount=document.getElementById('receipt-amount');
+  if(!unit||!amount)return;
+  var touched=false;
+  amount.addEventListener('input',function(){touched=true;});
+  unit.addEventListener('change',function(){
+    if(touched)return;
+    var bal=parseInt(unit.options[unit.selectedIndex].dataset.balance||'0',10);
+    amount.value=bal>0?String(bal):'';
+    amount.dispatchEvent(new Event('input',{bubbles:true}));
+    touched=false;
+  });
+})();
+</script>
+{% endblock %}

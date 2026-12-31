@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b2239" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#081826" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ساختمان">
+<title>مدیریت ساختمان</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="../app/web/static/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="../app/web/static/icon-192.png">
+<style>
+:root{--teal:#0f766e;--teal2:#14b8a6;--navy:#0b2239;--bg:#eef4f4;--card:#fff;--ink:#0f172a;
+--mut:#64748b;--line:#e2e8f0;--bad:#b91c1c;--ok:#15803d;--soft:#eef6f5;--shadow:0 8px 24px rgba(11,34,57,.08);
+--radius:18px;--bar:rgba(255,255,255,.92)}
+@media(prefers-color-scheme:dark){:root{--bg:#081826;--card:#10283d;--ink:#e8f1f5;--mut:#9db4c2;
+--line:#23405a;--soft:#123044;--shadow:0 8px 24px rgba(0,0,0,.35);--bar:rgba(8,24,38,.94);--navy:#dbeafe}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);
+font-family:Vazirmatn,Tahoma,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.9}
+a{color:var(--teal)}
+.appbar{position:sticky;top:0;z-index:40;background:linear-gradient(135deg,#0b2239,#0f766e);
+color:#fff;padding:calc(.55rem + env(safe-area-inset-top)) 1rem .55rem;display:flex;gap:.7rem;
+align-items:center;justify-content:space-between;box-shadow:0 4px 18px rgba(11,34,57,.25)}
+.appbar a{color:#fff;text-decoration:none}
+.brand{display:flex;align-items:center;gap:.6rem;font-weight:800;min-height:44px}
+.brand img{width:38px;height:38px;border-radius:11px}
+.brand small{display:block;font-weight:400;font-size:.75rem;opacity:.85;line-height:1.4}
+.who{display:flex;align-items:center;gap:.5rem;font-size:.9rem}
+.who .name{max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+main{max-width:880px;margin:0 auto;padding:1rem .8rem calc(6.5rem + env(safe-area-inset-bottom))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+padding:1rem;margin:.8rem 0;box-shadow:var(--shadow)}
+.hero{background:linear-gradient(135deg,#0b2239,#0f766e 70%,#14b8a6);color:#fff;border:0}
+.hero h1,.hero h2,.hero .big{color:#fff}.hero .mut{color:#cdeeea}
+h1{font-size:1.35rem;margin:.4rem 0}h2{font-size:1.08rem;margin:.2rem 0 .6rem;color:var(--navy)}
+label{display:block;margin:.55rem 0 .15rem;font-size:.92rem;color:var(--mut)}
+input,select,textarea{width:100%;min-height:48px;padding:.6rem .8rem;border:1px solid var(--line);
+border-radius:12px;font:inherit;background:var(--card);color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--teal2);outline-offset:1px}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:48px;
+background:var(--teal);color:#fff;border:0;border-radius:999px;padding:.5rem 1.3rem;font:inherit;
+font-weight:700;cursor:pointer;text-decoration:none;margin:.35rem 0}
+button:active,.btn:active{transform:scale(.98)}
+button.ghost,.btn.ghost{background:var(--soft);color:var(--teal)}
+button.danger{background:var(--bad)}button.small,.btn.small{min-height:40px;padding:.25rem .9rem}
+table{width:100%;border-collapse:collapse;font-size:.95rem;display:block;overflow-x:auto}
+th,td{padding:.45rem .35rem;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+.mut{color:var(--mut);font-size:.9rem}.bad{color:var(--bad)}.ok{color:var(--ok)}
+.big{font-size:1.6rem;font-weight:800;color:var(--navy)}
+.row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+.tag{background:var(--soft);color:var(--teal);border-radius:999px;padding:.05rem .7rem;font-size:.85rem;font-weight:700}
+form.inline{display:inline}
+.empty{text-align:center;color:var(--mut);padding:1.2rem .6rem}
+.empty .ico{font-size:2rem;display:block}
+.skeleton{border-radius:12px;min-height:74px;background:linear-gradient(90deg,var(--soft) 25%,var(--line) 50%,var(--soft) 75%);
+background-size:200% 100%;animation:shimmer 1.4s infinite}
+@keyframes shimmer{to{background-position:-200% 0}}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem;margin:.8rem 0}
+.quick a{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);
+color:var(--ink);text-decoration:none;text-align:center;padding:.8rem .2rem;font-size:.85rem;font-weight:700;min-height:84px}
+.quick .ico{font-size:1.5rem;display:block;line-height:1.5}
+.toast{position:fixed;inset-inline:1rem;bottom:calc(5.6rem + env(safe-area-inset-bottom));z-index:60;
+border-radius:14px;padding:.7rem 1rem;box-shadow:var(--shadow);font-weight:700;animation:rise .35s ease}
+.toast.ok{background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46}
+.toast.err{background:#fef2f2;border:1px solid #fecaca;color:var(--bad)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+.bottomnav{position:fixed;inset-inline:0;bottom:0;z-index:50;background:var(--bar);
+backdrop-filter:blur(14px);border-top:1px solid var(--line);
+padding:.35rem .4rem calc(.35rem + env(safe-area-inset-bottom));display:flex;justify-content:space-around}
+.bottomnav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:0;color:var(--mut);
+text-decoration:none;font-size:.72rem;font-weight:700;min-height:52px;justify-content:center;border-radius:14px}
+.bottomnav a .ico{font-size:1.35rem;line-height:1.35}
+.bottomnav a.active{color:var(--teal);background:var(--soft)}
+.install{display:none;width:100%}
+.seg{display:flex;background:var(--soft);border-radius:999px;padding:.3rem;gap:.3rem;margin:.8rem 0}
+.seg button{flex:1;background:transparent;color:var(--mut);margin:0;min-height:44px;padding:.3rem .2rem;font-size:.9rem}
+.seg button[aria-selected="true"]{background:var(--card);color:var(--teal);box-shadow:var(--shadow)}
+.logo{width:84px;height:84px;border-radius:24px;box-shadow:var(--shadow)}
+.loginwrap{max-width:440px;margin:1.5rem auto;text-align:center}
+.loginwrap .card{text-align:right}
+@media(min-width:760px){.grid{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}.grid .card{margin:0}
+.bottomnav{max-width:560px;margin:0 auto;border-radius:22px 22px 0 0;border-inline:1px solid var(--line)}}
+</style>
+</head>
+<body>
+
+
+<header class="appbar">
+<a class="brand" href="/app"><img src="../app/web/static/icon-192.png" alt="">
+<span>ساختمان نمونه
+<small>مدیر</small></span></a>
+<span class="who"><span class="name">مدیر نمونه</span>
+<form class="inline" method="post" action="/logout">
+<input type="hidden" name="csrf_token" value="FmwsOA8RK4RSL-5z7_jTloA8GEv3OrTpCSbhloxf_eA">
+<button class="ghost small" type="submit">خروج</button></form></span>
+</header>
+<main>
+
+
+<button id="installBtn" class="install ghost" type="button">📲 نصب اپ روی گوشی</button>
+
+<div class="card hero">
+<p class="mut" style="margin:0">امروز ۳۰ آذر ۱۴۰۵</p>
+<h1>سلام مدیر نمونه 👋</h1>
+
+
+<p class="mut" style="margin:0">ماندهٔ واحد ۳ — ساختمان نمونه</p>
+<p class="big" style="margin:.2rem 0">۰ تومان <small>(تسویه)</small></p>
+<a class="btn ghost" href="/app/units/ea624239-3555-455d-b788-31852bbe9e9b/statement">صورت‌حساب واحد</a>
+
+</div>
+
+
+
+
+<nav class="quick" aria-label="دسترسی سریع">
+<a href="/app/buildings/8f5badb7-b446-4904-ab33-790c1ce4f93b#charges"><span class="ico">💰</span>شارژ و مانده</a>
+<a href="/app/buildings/8f5badb7-b446-4904-ab33-790c1ce4f93b#announcements"><span class="ico">📣</span>اطلاعیه‌ها</a>
+<a href="/app/buildings/8f5badb7-b446-4904-ab33-790c1ce4f93b#maintenance"><span class="ico">🔧</span>تعمیرات</a>
+<a href="/app/settings"><span class="ico">⚙️</span>تنظیمات</a>
+
+</nav>
+
+<div class="card">
+<h2>ساختمان نمونه</h2>
+<p><span class="tag">مدیر</span> </p>
+
+<p>واحد ۳ — مانده:
+<strong class="ok">۰ تومان</strong>
+
+<a class="btn ghost small" href="/app/units/ea624239-3555-455d-b788-31852bbe9e9b/statement">صورت‌حساب</a></p>
+
+<a class="btn" href="/app/buildings/8f5badb7-b446-4904-ab33-790c1ce4f93b">ورود به ساختمان</a>
+<a class="btn ghost" href="/app/settings">تنظیمات برنامه (ربات بله و هوش مصنوعی)</a>
+</div>
+
+
+<div class="card"><h2>📣 اطلاعیه‌های تازه</h2>
+<div class="empty"><span class="ico">📭</span>اطلاعیه‌ای نیست.</div>
+</div>
+
+
+
+<div class="card"><h2>🔧 تعمیرات اخیر</h2>
+<div class="empty"><span class="ico">✅</span>درخواست تعمیراتی نیست.</div>
+</div>
+
+
+
+<div id="more">
+<div class="card">
+<h2>اتصال به ربات بله (کد ورود بدون پیامک)</h2>
+<p class="mut">حساب بلهٔ شما هنوز وصل نیست. کد اتصال بگیرید و آن را برای ربات در بله بفرستید.</p>
+<form method="post" action="/app/bale/link-code">
+<input type="hidden" name="csrf_token" value="FmwsOA8RK4RSL-5z7_jTloA8GEv3OrTpCSbhloxf_eA">
+<button type="submit">گرفتن کد اتصال بله</button>
+</form>
+</div>
+<div class="card">
+<h2>رمز ثابت</h2>
+<form method="post" action="/app/password/set">
+<input type="hidden" name="csrf_token" value="FmwsOA8RK4RSL-5z7_jTloA8GEv3OrTpCSbhloxf_eA">
+<label>رمز ثابت تازه (دست‌کم ۸ نویسه)</label>
+<input name="password" type="password" autocomplete="new-password" required>
+<button type="submit">ثبت رمز ثابت</button>
+</form>
+<p class="mut">با رمز ثابت هم می‌توانید وارد شوید؛ کنار کد بله و رمز شش‌رقمی.</p>
+</div>
+<div class="card">
+<h2>رمز شش‌رقمی ورود سریع</h2>
+<form method="post" action="/app/pin/set">
+<input type="hidden" name="csrf_token" value="FmwsOA8RK4RSL-5z7_jTloA8GEv3OrTpCSbhloxf_eA">
+<label>رمز جدید شش‌رقمی</label>
+<input name="pin" type="password" inputmode="numeric" required>
+<button type="submit">ثبت رمز</button>
+</form>
+</div>
+</div>
+
+</main>
+
+<nav class="bottomnav" aria-label="ناوبری اصلی">
+<a href="/app" data-nav="home"><span class="ico">🏠</span>خانه</a>
+
+
+<a href="/app/buildings/8f5badb7-b446-4904-ab33-790c1ce4f93b#charges" data-nav="charges"><span class="ico">💰</span>شارژ و مانده</a>
+<a href="/app/buildings/8f5badb7-b446-4904-ab33-790c1ce4f93b#announcements" data-nav="announcements"><span class="ico">📣</span>اطلاعیه</a>
+<a href="/app/buildings/8f5badb7-b446-4904-ab33-790c1ce4f93b#maintenance" data-nav="maintenance"><span class="ico">🔧</span>تعمیرات</a>
+
+
+<a href="/app/settings" data-nav="settings"><span class="ico">⚙️</span>تنظیمات</a>
+
+
+</nav>
+
+<script>
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/sw.js').catch(function(){}); }
+document.querySelectorAll('form[data-confirm]').forEach(function(f){
+  f.addEventListener('submit',function(e){ if(!confirm(f.dataset.confirm)) e.preventDefault(); });});
+document.querySelectorAll('.toast').forEach(function(t){
+  setTimeout(function(){ t.style.opacity='0'; t.style.transition='opacity .4s';
+    setTimeout(function(){ t.remove(); }, 450); }, 5200); });
+(function(){ var p=location.pathname, h=location.hash, key='home';
+  if(p.indexOf('/settings')>-1)key='settings'; else if(p.indexOf('/report')>-1)key='report';
+  else if(p.indexOf('/audit')>-1)key='audit'; else if(h==='#announcements')key='announcements';
+  else if(h==='#maintenance')key='maintenance'; else if(h==='#charges'||p.indexOf('/statement')>-1)key='charges';
+  else if(h==='#more')key='more';
+  document.querySelectorAll('.bottomnav a').forEach(function(a){
+    if(a.dataset.nav===key)a.classList.add('active'); }); })();
+var deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault();
+  deferredPrompt=e; var b=document.getElementById('installBtn'); if(b)b.style.display='flex'; });
+var ib=document.getElementById('installBtn');
+if(ib)ib.addEventListener('click',function(){ if(!deferredPrompt)return;
+  deferredPrompt.prompt(); deferredPrompt.userChoice.then(function(){ deferredPrompt=null; ib.style.display='none'; }); });
+</script>
+
+</body>
+</html>

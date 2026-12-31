@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }} — مدیریت ساختمان{% endblock %}
+{% block robots %}index,follow{% endblock %}
+{% block description %}{{ page_title }} برنامهٔ مدیریت ساختمان{% endblock %}
+{% block content %}
+<div class="loginwrap" style="max-width:720px;text-align:right">
+<h1>{{ page_icon }} {{ page_title }}</h1>
+<p class="mut">نسخهٔ {{ legal_version|fa }}{% if legal_updated_at %} — آخرین تغییر: {{ legal_updated_at[:10] }}{% endif %}</p>
+{% if is_default %}<p class="tag amber">متن پیش‌نویس — پیش از عرضهٔ عمومی باید وکیل آن را بررسی کند</p>{% endif %}
+<div class="card">
+{% for para in text.split("\n\n") %}{% if para.strip() %}<p>{{ para.strip() }}</p>{% endif %}{% endfor %}
+</div>
+{% if support_contact %}<div class="card"><h2>📞 پشتیبانی</h2><p>{{ support_contact }}</p></div>{% endif %}
+<p class="row">
+<a class="btn ghost" href="/privacy">حریم خصوصی</a>
+<a class="btn ghost" href="/terms">قوانین استفاده</a>
+<a class="btn ghost" href="/help">راهنما</a>
+{% if not auth %}<a class="btn" href="/login">ورود</a>{% endif %}
+</p>
+</div>
+{% endblock %}

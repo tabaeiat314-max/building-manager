@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}دعوت به ساختمان — مدیریت ساختمان{% endblock %}
+{% block content %}
+<div class="loginwrap">
+<h1>✉️ دعوت به ساختمان</h1>
+{% if created_code %}
+<div class="card">
+<p>کد دعوت ساخته شد؛ آن را برای شخص بفرستید (مثلاً در بله). کد فقط همین یک بار نشان داده می‌شود، یک‌بارمصرف است و تا {{ expires_at|jalali }} اعتبار دارد.</p>
+<div class="subcard" style="text-align:center">
+<p class="big" dir="ltr"><strong id="inviteCode">{{ created_code }}</strong></p>
+<button class="ghost small" type="button" id="copyInvite">📋 کپی کردن کد</button>
+</div>
+<p class="mut">شخص بعد از ورود به برنامه، در صفحهٔ «دعوت به ساختمان» این کد را وارد می‌کند و نقش
+<strong>{{ role_labels.get(role, role) }}</strong>{% if unit_number %} در واحد {{ unit_number|fa }}{% endif %} می‌گیرد.</p>
+<a class="btn cta full" href="/app/buildings/{{ building_id }}#invites">برگشت به ساختمان</a>
+</div>
+{% elif preview %}
+<div class="card">
+<p>شما به ساختمان <strong>«{{ preview.building.name }}»</strong> دعوت شده‌اید؛
+نقش شما <strong>{{ role_labels.get(preview.invite.role, preview.invite.role) }}</strong>
+{% if preview.unit_number %}در واحد {{ preview.unit_number|fa }} {% endif %}خواهد بود.</p>
+<form method="post" action="/app/invite/accept">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="code" value="{{ code }}">
+<label class="checkline"><input type="checkbox" name="accept_legal" value="1" required>
+<span><a href="/privacy" target="_blank" rel="noopener">حریم خصوصی</a> و
+<a href="/terms" target="_blank" rel="noopener">قوانین استفاده</a> را خواندم و می‌پذیرم.</span></label>
+<div class="sticky-action"><button class="cta" type="submit">✅ پذیرفتن دعوت و ورود به ساختمان</button></div>
+</form>
+</div>
+{% else %}
+<div class="card">
+<p class="mut">کد دعوتی را که مدیر ساختمان برایتان فرستاده اینجا بنویسید.</p>
+<form method="get" action="/app/invite">
+<label for="invite-code">کد دعوت</label>
+<input id="invite-code" name="code" class="code-input" dir="ltr" autocomplete="off" required autofocus>
+<div class="sticky-action"><button class="cta" type="submit">دیدن دعوت ←</button></div>
+</form>
+</div>
+{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script nonce="{{ csp_nonce }}">
+(function(){
+  var b=document.getElementById('copyInvite'),c=document.getElementById('inviteCode');
+  if(!b||!c||!navigator.clipboard)return;
+  b.addEventListener('click',function(){
+    navigator.clipboard.writeText(c.textContent.trim()).then(function(){
+      b.textContent='✅ کپی شد';setTimeout(function(){b.textContent='📋 کپی کردن کد';},2000);
+    }).catch(function(){});});
+})();
+</script>
+{% endblock %}

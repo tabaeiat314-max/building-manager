@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+{% block content %}
+{# ===== Hero: role-aware home ===== #}
+<div class="card hero">
+<p class="mut" style="margin:0">امروز {{ today|jalali }}</p>
+<h1>سلام {{ auth.person.full_name }} 👋</h1>
+{% if buildings and buildings[0].own_units %}
+{% set u = buildings[0].own_units[0] %}
+<p class="mut" style="margin:0">ماندهٔ واحد {{ u.unit.unit_number|fa }} — {{ buildings[0].building.name }}</p>
+<p class="huge" style="margin:.1rem 0">{{ u.balance|toman }}</p>
+{% if u.balance > 0 %}<p style="margin:0"><span class="tag">بدهی — لطفاً پرداخت کنید</span></p>
+{% elif u.balance < 0 %}<p style="margin:0"><span class="tag">بستانکاری — از شارژ بعدی کم می‌شود</span></p>
+{% else %}<p style="margin:0"><span class="tag">✅ تسویه‌اید؛ چیزی بدهکار نیستید</span></p>{% endif %}
+<div class="row" style="margin-top:.8rem">
+<a class="btn cta grow" href="/app/buildings/{{ buildings[0].building.id }}#receipt">🧾 ثبت رسید پرداخت</a>
+<a class="btn ghost" href="/app/units/{{ u.unit.id }}/statement">صورت‌حساب واحد</a>
+</div>
+{% elif buildings %}
+<p class="mut">{{ buildings[0].building.name }} —
+{% for r in buildings[0].roles %}{{ role_labels.get(r, r) }}{% if not loop.last %}، {% endif %}{% endfor %}</p>
+{% if "SUPERVISOR" in buildings[0].roles and "MANAGER" not in buildings[0].roles %}
+<p style="margin:.4rem 0 0">گزارش‌های مالی ساختمان را اینجا ببینید؛ همه‌چیز از دفتر ساختمان خوانده می‌شود.</p>
+<div class="row" style="margin-top:.8rem">
+<a class="btn cta grow" href="/app/buildings/{{ buildings[0].building.id }}/report">📊 دیدن گزارش مالی</a>
+<a class="btn ghost" href="/app/buildings/{{ buildings[0].building.id }}/audit">🧾 سابقهٔ کارها</a>
+</div>
+{% elif "MANAGER" in buildings[0].roles %}
+<p style="margin:.4rem 0 0">امروز ساختمان دست شماست؛ از «کارهای امروز» پایین شروع کنید.</p>
+{% endif %}
+{% else %}
+<p class="mut">هنوز به ساختمانی وصل نیستید.</p>
+{% endif %}
+</div>
+
+{% if needs_legal_acceptance is defined and needs_legal_acceptance %}
+<div class="card attention">
+<h2>📜 حریم خصوصی و قوانین استفاده</h2>
+<p>نسخهٔ تازه‌ای از <a href="/privacy">حریم خصوصی</a> و <a href="/terms">قوانین استفاده</a> هست؛ لطفاً بخوانید و بپذیرید.</p>
+<form method="post" action="/app/legal/accept">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<button type="submit">خواندم و می‌پذیرم</button>
+</form>
+</div>
+{% endif %}
+{% if not buildings %}
+<div class="card empty"><span class="ico">🏢</span>
+<p class="ttl">هنوز به ساختمانی وصل نیستید</p>
+<p>اگر مدیر ساختمان هستید، ساختمان‌تان را در چند گام بسازید. اگر ساکن هستید، مدیر ساختمان باید شما را اضافه کند یا برایتان دعوت‌نامه بفرستد.</p>
+<div class="row">
+<a class="btn cta grow" href="/app/onboarding">🏢 ساختن ساختمان من</a>
+<a class="btn ghost" href="#more">💬 اتصال حساب بله</a>
+</div></div>
+{% endif %}
+
+{% if buildings|length > 1 %}
+<nav class="card" aria-label="جابه‌جایی بین ساختمان‌ها">
+<h2>🔀 ساختمان‌های من</h2>
+<div class="chips">
+{% for b in buildings %}<a href="/app/buildings/{{ b.building.id }}">{{ b.building.name }}</a>{% endfor %}
+</div></nav>
+{% endif %}
+{% for b in buildings %}
+{# ===== Manager: today's work (only when the server sent the numbers) ===== #}
+{% if "MANAGER" in b.roles %}
+{% set pending = b.pending_receipts if b.pending_receipts is defined
+     else (b.pending_receipts_count if b.pending_receipts_count is defined else none) %}
+{% set arrears = b.arrears_total if b.arrears_total is defined
+     else (b.arrears_total_toman if b.arrears_total_toman is defined else none) %}
+{% set fund = b.fund_balance if b.fund_balance is defined
+     else (b.fund_balance_toman if b.fund_balance_toman is defined else none) %}
+{% if pending is not none or arrears is not none or fund is not none %}
+<div class="card{% if pending %} attention{% endif %}">
+<div class="row between"><h2>☀️ کارهای امروز — {{ b.building.name }}</h2></div>
+<div class="stats">
+{% if pending is not none %}
+<a class="stat{% if pending %} amber{% endif %}" href="/app/buildings/{{ b.building.id }}#pending-receipts">
+<span class="lbl">🧾 رسید منتظر بررسی</span>
+<span class="val">{{ (pending if pending is number else pending|length)|fa }} رسید</span></a>
+{% endif %}
+{% if arrears is not none %}
+<a class="stat" href="/app/buildings/{{ b.building.id }}/report">
+<span class="lbl">⏳ بدهی واحدها</span>
+<span class="val">{{ arrears|toman }}</span></a>
+{% endif %}
+{% if fund is not none %}
+<a class="stat" href="/app/buildings/{{ b.building.id }}/report">
+<span class="lbl">🏦 موجودی صندوق</span>
+<span class="val">{{ fund|toman }}</span></a>
+{% endif %}
+</div>
+{% if pending %}<a class="btn cta full" href="/app/buildings/{{ b.building.id }}#pending-receipts">
+🧾 اول رسیدهای منتظر را بررسی کنید</a>{% endif %}
+</div>
+{% endif %}
+<div class="chips" aria-label="کارهای سریع مدیر">
+<a href="/app/buildings/{{ b.building.id }}#new-charge">💰 صدور شارژ تازه</a>
+<a href="/app/buildings/{{ b.building.id }}#new-expense">🧺 ثبت هزینه</a>
+<a href="/app/buildings/{{ b.building.id }}#new-announcement">📣 اطلاعیهٔ تازه</a>
+<a href="/app/buildings/{{ b.building.id }}#pending-receipts">🧾 رسیدهای منتظر</a>
+<a href="/app/onboarding">🏢 ساختمان تازه</a>
+</div>
+{% endif %}
+
+{# ===== Supervisor: reports first ===== #}
+{% if "SUPERVISOR" in b.roles and "MANAGER" not in b.roles %}
+<div class="card">
+<h2>📊 نظارت بر {{ b.building.name }}</h2>
+<p class="mut">فقط خواندنی است؛ هیچ عددی اینجا عوض نمی‌شود.</p>
+<div class="row">
+<a class="btn cta grow" href="/app/buildings/{{ b.building.id }}/report">گزارش مالی</a>
+<a class="btn ghost" href="/app/buildings/{{ b.building.id }}/audit">سابقهٔ کارها</a>
+</div>
+</div>
+{% endif %}
+
+<nav class="quick" aria-label="دسترسی سریع">
+<a href="/app/buildings/{{ b.building.id }}#charges"><span class="ico">💰</span>شارژ و مانده</a>
+{% if "SUPERVISOR" in b.roles and "MANAGER" not in b.roles and "RESIDENT" not in b.roles and "OWNER" not in b.roles %}
+<a href="/app/buildings/{{ b.building.id }}/report"><span class="ico">📊</span>گزارش مالی</a>
+<a href="/app/buildings/{{ b.building.id }}/audit"><span class="ico">🧾</span>سابقهٔ کارها</a>
+{% else %}
+<a href="/app/buildings/{{ b.building.id }}#announcements"><span class="ico">📣</span>اطلاعیه‌ها</a>
+<a href="/app/buildings/{{ b.building.id }}#maintenance"><span class="ico">🔧</span>تعمیرات</a>
+{% endif %}
+{% if "MANAGER" in b.roles %}<a href="/app/settings"><span class="ico">⚙️</span>تنظیمات</a>
+{% elif "SUPERVISOR" in b.roles %}<a href="/app/buildings/{{ b.building.id }}"><span class="ico">🏢</span>ساختمان</a>
+{% else %}<a href="/app/buildings/{{ b.building.id }}"><span class="ico">🏢</span>ساختمان</a>{% endif %}
+</nav>
+
+<div class="card">
+<div class="row between"><h2>🏢 {{ b.building.name }}</h2>
+<p style="margin:0">{% for r in b.roles %}<span class="tag">{{ role_labels.get(r, r) }}</span> {% endfor %}</p></div>
+{% for u in b.own_units %}
+<div class="listrow"><span class="ico">🚪</span>
+<div class="grow"><strong>واحد {{ u.unit.unit_number|fa }}</strong><br>
+<span class="mut">مانده:
+<strong class="{{ 'bad' if u.balance > 0 else 'ok' }}">{{ u.balance|toman }}</strong>
+{% if u.balance > 0 %}(بدهی){% elif u.balance < 0 %}(بستانکاری){% else %}(تسویه){% endif %}</span></div>
+<a class="btn ghost small" href="/app/units/{{ u.unit.id }}/statement">صورت‌حساب</a></div>
+{% endfor %}
+<div class="row">
+<a class="btn grow" href="/app/buildings/{{ b.building.id }}">ورود به ساختمان ←</a>
+{% if "MANAGER" in b.roles %}<a class="btn ghost" href="/app/settings">⚙️ تنظیمات برنامه</a>{% endif %}
+</div>
+</div>
+
+{% if b.recent_announcements is defined %}
+<div class="card"><h2>📣 اطلاعیه‌های تازه</h2>
+{% if b.recent_announcements %}{% for a in b.recent_announcements %}
+<div class="listrow"><span class="ico">📣</span>
+<div class="grow"><strong>{{ a.title }}</strong>
+{% if a.published_at %}<br><span class="mut">{{ a.published_at|jalali }}</span>{% endif %}</div></div>
+{% endfor %}<a class="btn ghost small" href="/app/buildings/{{ b.building.id }}#announcements">همهٔ اطلاعیه‌ها</a>
+{% else %}<div class="empty"><span class="ico">📭</span>
+<p class="ttl">اطلاعیه‌ای نیست</p>
+{% if "MANAGER" in b.roles %}<a class="btn" href="/app/buildings/{{ b.building.id }}#new-announcement">📣 نوشتن اطلاعیه</a>
+{% else %}<p>هر وقت خبر تازه‌ای باشد، همین‌جا می‌بینید.</p>{% endif %}</div>{% endif %}
+</div>
+{% endif %}
+
+{% if b.recent_maintenance is defined %}
+<div class="card"><h2>🔧 تعمیرات اخیر</h2>
+{% if b.recent_maintenance %}{% for m in b.recent_maintenance %}
+<div class="listrow"><span class="ico">🔧</span>
+<div class="grow"><strong>{{ m.title }}</strong></div>
+<span class="tag">{{ m.status }}</span></div>
+{% endfor %}<a class="btn ghost small" href="/app/buildings/{{ b.building.id }}#maintenance">همهٔ درخواست‌ها</a>
+{% else %}<div class="empty"><span class="ico">✅</span>
+<p class="ttl">درخواست تعمیراتی نیست</p>
+<a class="btn ghost" href="/app/buildings/{{ b.building.id }}#maintenance">🔧 ثبت درخواست تعمیر</a></div>{% endif %}
+</div>
+{% endif %}
+{% endfor %}
+
+{# ===== More: my account ===== #}
+<div id="more">
+<span id="account"></span>
+<div class="section-head"><span class="ico">👤</span>
+<div><h2>حساب من</h2><p class="mut">راه‌های ورود و اتصال بله</p></div></div>
+<div class="card" id="bale">
+<h2>💬 اتصال به ربات بله</h2>
+<p class="mut">کد ورود بدون پیامک، در بله می‌آید.</p>
+{% if bale_linked %}<p class="ok">✅ حساب بلهٔ شما وصل است{% if bale_username %} (@{{ bale_username }}){% endif %}؛ کد ورود در بله می‌آید.</p>
+{% else %}<p class="mut">حساب بلهٔ شما هنوز وصل نیست. کد اتصال بگیرید و آن را برای ربات{% if bot_username %} @{{ bot_username }}{% endif %} در بله بفرستید.</p>{% endif %}
+<form method="post" action="/app/bale/link-code">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+{% if bale_linked %}<label>رمز فعلی برای وصل کردن حساب تازه <span class="hint">حساب بلهٔ فعلی وصل است؛ برای جابه‌جایی رمز ثابت یا رمز شش‌رقمی را وارد کنید.</span></label>
+<input name="current_password" type="password" autocomplete="current-password">{% endif %}
+<button type="submit">گرفتن کد اتصال بله</button>
+</form>
+</div>
+<div class="card" id="password">
+<h2>🔑 رمز ثابت</h2>
+<form method="post" action="/app/password/set">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<label>رمز ثابت تازه <span class="hint">دست‌کم ۸ نویسه؛ جایی امن نگهش دارید.</span></label>
+<input name="password" type="password" autocomplete="new-password" required>
+<label>رمز فعلی <span class="hint">اگر قبلاً رمز ثابت داشته‌اید، برای عوض کردنش لازم است.</span></label>
+<input name="current_password" type="password" autocomplete="current-password">
+<button type="submit">ثبت رمز ثابت</button>
+</form>
+<p class="mut">با رمز ثابت هم می‌توانید وارد شوید؛ کنار کد بله و رمز شش‌رقمی.</p>
+</div>
+<div class="card" id="pin">
+<h2>🔢 رمز شش‌رقمی ورود سریع</h2>
+<form method="post" action="/app/pin/set">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<label>رمز جدید شش‌رقمی</label>
+<input class="code-input" name="pin" type="password" inputmode="numeric" maxlength="6" required>
+<label>رمز فعلی <span class="hint">اگر قبلاً رمز شش‌رقمی یا رمز ثابت داشته‌اید، برای عوض کردن لازم است.</span></label>
+<input name="current_password" type="password" autocomplete="current-password">
+<button type="submit">ثبت رمز</button>
+</form>
+</div>
+</div>
+
+<div class="card" id="my-data">
+<h2>⬇️ اطلاعات من</h2>
+<p class="mut">نسخه‌ای از اطلاعات خودتان (نقش‌ها، واحدها، رسیدها و درخواست‌ها) را به‌صورت فایل JSON دانلود کنید. رمزها برای امنیت در فایل نیستند.</p>
+<div class="row">
+<a class="btn grow" href="/app/account/export.json" download>⬇️ دانلود اطلاعات من</a>
+<a class="btn ghost" href="/app/help">❓ راهنما</a>
+<a class="btn ghost" href="/app/support">📞 پشتیبانی</a>
+<a class="btn ghost" href="/app/invite">✉️ کد دعوت دارم</a>
+</div>
+</div>
+<details class="card" id="delete-account">
+<summary>🗑️ حذف حساب من<span class="chev" aria-hidden="true">⌄</span></summary>
+<div class="details-body">
+<p class="bad"><strong>این کار برگشت‌پذیر نیست.</strong></p>
+<p>نام و شماره‌تان ناشناس می‌شود، دسترسی و همهٔ نشست‌هایتان قطع می‌شود. رکوردهای مالی ساختمان (رسیدها و دفتر) برای درستی حساب ساختمان به‌صورت ناشناس می‌مانند و حذف نمی‌شوند. اگر تنها مدیر یک ساختمان باشید، اول مدیریت را تحویل دهید.</p>
+<form method="post" action="/app/account/delete" data-confirm="حساب شما حذف و ناشناس شود؟">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<label for="del-password">رمز ثابت (یا رمز شش‌رقمی) برای تأیید</label>
+<input id="del-password" name="password" type="password" autocomplete="current-password" required>
+<label for="del-confirm">برای تأیید، کلمهٔ «حذف» را بنویسید</label>
+<input id="del-confirm" name="confirm_text" required>
+<button class="danger" type="submit">🗑️ حذف حساب من</button>
+</form>
+</div>
+</details>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}پشتیبانی — مدیریت ساختمان{% endblock %}
+{% block content %}
+<h1>📞 پشتیبانی</h1>
+{% if support_contact %}<p class="mut">راه ارتباطی پشتیبانی: {{ support_contact }}</p>{% endif %}
+<div class="card">
+<h2>✉️ درخواست تازه</h2>
+<p class="mut">مشکل‌تان را بنویسید؛ مدیر ساختمان پاسخ می‌دهد و پاسخ را همین‌جا می‌بینید.</p>
+<form method="post" action="/app/support">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<label for="sup-subject">عنوان</label>
+<input id="sup-subject" name="subject" maxlength="200" placeholder="مثلاً: رسیدم تأیید نشده است" required>
+<label for="sup-building">ساختمان (اختیاری)</label>
+<select id="sup-building" name="building_id">
+<option value="">— بدون ساختمان —</option>
+{% for b in my_buildings %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}
+</select>
+<label for="sup-body">توضیح مشکل</label>
+<textarea id="sup-body" name="body" required placeholder="چه اتفاقی افتاد؟ از کی؟"></textarea>
+<button class="cta" type="submit">فرستادن درخواست</button>
+</form>
+</div>
+
+<div class="card">
+<h2>🧾 درخواست‌ها ({{ total|fa }})</h2>
+{% if not tickets %}<div class="empty"><span class="ico">📭</span>
+<p class="ttl">درخواستی ثبت نشده است</p>
+<p>اگر مشکلی هست، با فرم بالا اولین درخواست را بفرستید.</p></div>{% endif %}
+{% for t in tickets %}
+<div class="subcard">
+<p style="margin:0"><strong>{{ t.subject }}</strong>
+<span class="tag{% if t.status == 'OPEN' %} amber{% elif t.status == 'ANSWERED' %} ok{% endif %}">
+{{ {'OPEN':'باز','ANSWERED':'پاسخ داده شد','CLOSED':'بسته'}.get(t.status, t.status) }}</span><br>
+<span class="mut">{{ t.created_at|jalali }}{% if t.building_name %} · {{ t.building_name }}{% endif %}</span></p>
+<p>{{ t.body }}</p>
+{% if t.reply %}<div class="wizard-summary"><strong>پاسخ پشتیبانی:</strong><br>{{ t.reply }}</div>{% endif %}
+{% if t.can_reply and t.status != 'CLOSED' %}
+<form method="post" action="/app/support/{{ t.id }}/reply">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<label for="reply-{{ t.id }}">پاسخ مدیر</label>
+<textarea id="reply-{{ t.id }}" name="reply" placeholder="پاسخ‌تان را بنویسید…"></textarea>
+<div class="row">
+<button type="submit">فرستادن پاسخ</button>
+<button class="ghost" type="submit" name="close" value="1">بستن درخواست</button>
+</div>
+</form>
+{% endif %}
+</div>
+{% endfor %}
+{% if pagination.pages > 1 %}
+<nav class="pagination" aria-label="صفحه‌های درخواست‌ها">
+{% if pagination.has_prev %}<a class="btn ghost small" href="?page={{ pagination.page - 1 }}">→ قبلی</a>{% else %}<span></span>{% endif %}
+<span class="mut">صفحهٔ {{ pagination.page|fa }} از {{ pagination.pages|fa }}</span>
+{% if pagination.has_next %}<a class="btn ghost small" href="?page={{ pagination.page + 1 }}">بعدی ←</a>{% else %}<span></span>{% endif %}
+</nav>{% endif %}
+</div>
+<p><a class="btn ghost" href="/app/help">❓ راهنما و پرسش‌های پرتکرار</a></p>
+{% endblock %}

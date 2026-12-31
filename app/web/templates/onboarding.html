@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}راه‌اندازی ساختمان — مدیریت ساختمان{% endblock %}
+{% block content %}
+<h1>🏢 راه‌اندازی ساختمان</h1>
+<p class="mut">چند گام کوتاه است و هر گام را می‌توانید رد کنید و بعداً کاملش کنید. شما مدیر این ساختمان می‌شوید.</p>
+<div class="card">
+<form class="wizard" method="post" action="/app/onboarding" aria-label="راه‌اندازی ساختمان">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+<fieldset class="step" data-title="ساختمان">
+<legend>ساختمان‌تان را معرفی کنید</legend>
+<p class="step-help">فقط نام ساختمان لازم است؛ نشانی اختیاری است.</p>
+<label for="ob-name">نام ساختمان</label>
+<input id="ob-name" name="name" data-summary="نام ساختمان" placeholder="مثلاً: ساختمان گل‌ها" required autofocus>
+<label for="ob-address">نشانی (اختیاری)</label>
+<input id="ob-address" name="address" data-summary="نشانی" placeholder="شهر، خیابان، پلاک">
+<label>روش تقسیم شارژ</label>
+<div class="choice-grid" role="radiogroup" aria-label="روش تقسیم شارژ">
+<label class="choice"><input type="radio" name="default_charge_allocation" value="EQUAL" data-summary="تقسیم شارژ" checked>
+<span>مساوی<small>سهم همهٔ واحدها یکی است؛ ساده‌ترین روش.</small></span></label>
+<label class="choice"><input type="radio" name="default_charge_allocation" value="AREA" data-summary="تقسیم شارژ">
+<span>بر اساس متراژ<small>واحد بزرگ‌تر، سهم بیشتر.</small></span></label>
+<label class="choice"><input type="radio" name="default_charge_allocation" value="OCCUPANTS" data-summary="تقسیم شارژ">
+<span>بر اساس نفرات<small>سهم بر اساس تعداد ساکنان هر واحد.</small></span></label>
+<label class="choice"><input type="radio" name="default_charge_allocation" value="COMBINED" data-summary="تقسیم شارژ">
+<span>ترکیبی<small>ترکیب متراژ و نفرات.</small></span></label>
+</div>
+</fieldset>
+
+<fieldset class="step" data-title="واحدها">
+<legend>چند واحد دارد؟</legend>
+<p class="step-help">واحدها با شمارهٔ ۱ تا تعداد انتخابی ساخته می‌شوند؛ بعداً می‌توانید واحد اضافه کنید.</p>
+<label for="ob-units">تعداد واحدها</label>
+<input id="ob-units" name="units_count" type="number" min="0" max="500" value="10"
+       inputmode="numeric" data-summary="تعداد واحد">
+<label class="checkline"><input type="checkbox" name="skip_units" value="1">
+فعلاً واحدی ساخته نشود؛ بعداً خودم اضافه می‌کنم</label>
+<p><button class="ghost wz-skip" type="button" data-skip>رد کردن این گام ←</button></p>
+</fieldset>
+
+<fieldset class="step" data-title="اشخاص و نقش‌ها">
+<legend>چه کسانی در ساختمان‌اند؟</legend>
+<p class="step-help">اختیاری است. تا سه نفر را همین‌جا اضافه کنید (نام و شمارهٔ موبایل)؛ بقیه را بعداً از صفحهٔ ساختمان اضافه می‌کنید. شمارهٔ موبایل، راه ورود آن‌ها به برنامه است.</p>
+{% for i in [1,2,3] %}
+<div class="subcard">
+<label for="ob-pname-{{ i }}">نام شخص {{ i|fa }} (اختیاری)</label>
+<input id="ob-pname-{{ i }}" name="person_name_{{ i }}" autocomplete="off">
+<label for="ob-pphone-{{ i }}">شمارهٔ موبایل</label>
+<input id="ob-pphone-{{ i }}" name="person_phone_{{ i }}" class="ltr-input"
+       inputmode="tel" placeholder="0912 000 0000" autocomplete="off">
+<label for="ob-prole-{{ i }}">نقش</label>
+<select id="ob-prole-{{ i }}" name="person_role_{{ i }}">
+<option value="RESIDENT">ساکن</option>
+<option value="OWNER">مالک</option>
+<option value="SUPERVISOR">ناظر (فقط گزارش مالی)</option>
+</select>
+<label for="ob-punit-{{ i }}">شمارهٔ واحد (اختیاری)</label>
+<input id="ob-punit-{{ i }}" name="person_unit_{{ i }}" inputmode="numeric" placeholder="مثلاً ۳">
+</div>
+{% endfor %}
+<p><button class="ghost wz-skip" type="button" data-skip
+ data-clear="person_name_1,person_phone_1,person_name_2,person_phone_2,person_name_3,person_phone_3">رد کردن؛ بعداً اضافه می‌کنم ←</button></p>
+</fieldset>
+
+<fieldset class="step" data-title="بررسی و ساخت">
+<legend>همه‌چیز درست است؟</legend>
+<p class="step-help">با «ساختن ساختمان» ساختمان و واحدها ساخته می‌شوند و شما مدیر آن می‌شوید.</p>
+<div class="wizard-summary" aria-live="polite"></div>
+<label class="checkline"><input type="checkbox" name="accept_legal" value="1" required>
+<span><a href="/privacy" target="_blank" rel="noopener">حریم خصوصی</a> و
+<a href="/terms" target="_blank" rel="noopener">قوانین استفاده</a> را خواندم و می‌پذیرم.</span></label>
+<p class="mut">با ساختن ساختمان، شما مدیر آن می‌شوید و وضعیت اثبات مدیریت‌تان «خوداظهار» ثبت می‌شود تا وقتی مدارک‌تان بررسی شود.</p>
+<div class="sticky-action"><button class="cta" type="submit">🏢 ساختن ساختمان</button></div>
+</fieldset>
+</form>
+</div>
+<p class="mut">هنوز آماده نیستید؟ <a href="/app">برگشت به خانه</a> — هر وقت خواستید از همین‌جا شروع کنید.</p>
+{% endblock %}

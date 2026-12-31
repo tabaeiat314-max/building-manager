@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}گزارش مالی{% endblock %}
+{% block content %}
+<p><a class="backlink" href="/app/buildings/{{ building_id }}">→ بازگشت به ساختمان</a></p>
+<div class="card hero">
+<p class="eyebrow">📊 گزارش مالی ساختمان</p>
+<p class="mut" style="margin:.3rem 0 0">موجودی صندوق</p>
+<p class="huge" style="margin:0">{{ report.fund_balance_toman|toman }}</p>
+<p style="margin:.2rem 0 0">
+{% if report.ledger_balanced %}<span class="tag">✅ دفتر تراز است</span>
+{% else %}<span class="tag">⚠️ دفتر تراز نیست</span>{% endif %}
+<span class="mut">تولیدشده در {{ report.generated_at|jalali }} — از دفتر مالی خوانده می‌شود.</span></p>
+</div>
+
+<div class="stats">
+<div class="stat"><span class="lbl">⏳ مطالبات واحدها</span>
+<span class="val">{{ report.unit_receivable_toman|toman }}</span></div>
+<div class="stat"><span class="lbl">🧺 هزینهٔ کل</span>
+<span class="val">{{ report.expenses_total_toman|toman }}</span></div>
+<div class="stat"><span class="lbl">💳 پرداخت‌های دریافتی</span>
+<span class="val">{{ report.payments_received_toman|toman }}</span></div>
+</div>
+
+<div class="card"><h2>🧾 خلاصهٔ دفتر</h2>
+<div class="tablewrap"><table>
+<tr><td>درآمد شارژ جاری</td><td>{{ report.charge_income_current_toman|toman }}</td></tr>
+<tr><td>درآمد شارژ سرمایه‌ای</td><td>{{ report.charge_income_capital_toman|toman }}</td></tr>
+<tr><td>پرداخت‌های دریافتی</td><td>{{ report.payments_received_toman|toman }}</td></tr>
+<tr><td>هزینهٔ کل</td><td>{{ report.expenses_total_toman|toman }}</td></tr>
+<tr><td>موجودی صندوق</td><td><strong>{{ report.fund_balance_toman|toman }}</strong></td></tr>
+<tr><td>مطالبات واحدها</td><td>{{ report.unit_receivable_toman|toman }}</td></tr>
+<tr><td>حساب‌های پرداختنی</td><td>{{ report.accounts_payable_toman|toman }}</td></tr>
+<tr><td>بدهی به مدیر</td><td>{{ report.manager_payable_toman|toman }}</td></tr>
+<tr><td>تنخواه مدیر</td><td>{{ report.advance_to_manager_toman|toman }}</td></tr>
+<tr><td>تراز دفتر</td><td>{% if report.ledger_balanced %}<span class="ok">✅ تراز است</span>{% else %}<span class="bad">⚠️ تراز نیست</span>{% endif %}</td></tr>
+</table></div></div>
+
+<div class="card"><h2>🧺 هزینه به تفکیک دسته</h2>
+{% if report.expenses_by_category %}
+<div class="tablewrap"><table>
+{% for cat, amount in report.expenses_by_category.items() %}
+<tr><td>{{ cat }}</td><td>{{ amount|toman }}</td></tr>{% endfor %}
+</table></div>
+{% else %}<div class="empty"><span class="ico">🧺</span>
+<p class="ttl">هنوز هزینه‌ای ثبت نشده است</p>
+<a class="btn ghost" href="/app/buildings/{{ building_id }}">بازگشت به ساختمان</a></div>{% endif %}
+</div>
+
+<div class="card"><h2>⏳ بدهکاران (جمع {{ report.arrears_total_toman|toman }})</h2>
+{% if arrears %}
+<div class="tablewrap"><table>
+<tr><th>واحد</th><th>بدهی</th>{% if is_manager %}<th>مسئول</th>{% endif %}</tr>
+{% for a in arrears %}<tr><td>واحد {{ a.unit_number|fa }}</td>
+<td><strong class="bad">{{ a.balance_toman|toman }}</strong></td>
+{% if is_manager %}<td>{{ a.responsible_names|join("، ") if a.responsible_names else "—" }}</td>{% endif %}</tr>{% endfor %}
+</table></div>
+{% else %}<div class="empty"><span class="ico">🎉</span>
+<p class="ttl">هیچ واحدی بدهکار نیست</p><p>همه تسویه‌اند؛ آفرین به ساختمان!</p></div>{% endif %}
+</div>
+
+<div class="card"><h2>💚 بستانکاران</h2>
+{% if report.unit_credits %}
+<div class="tablewrap"><table>
+{% for c in report.unit_credits %}<tr><td>واحد {{ c.unit_number|fa }}</td>
+<td><strong class="ok">{{ c.credit_toman|toman }}</strong></td></tr>{% endfor %}
+</table></div>
+{% else %}<div class="empty"><span class="ico">💚</span>
+<p class="ttl">بستانکاری نیست</p></div>{% endif %}
+</div>
+{% endblock %}
